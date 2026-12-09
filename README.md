@@ -10,6 +10,10 @@ the lot, not for a marketing agency.
 - **Pipeline** — new lead, contacted, appointment set, showed, negotiation,
   sold, with the vehicle and trade value on each deal.
 - **Inventory** — stock numbers, VINs, price, cost, mileage, days on the lot.
+- **Auction buys** — cars bought at auction. Enter the hammer price, fees and
+  down payment, then the loan terms (lender, rate, term, first payment). The
+  page builds the amortization schedule: payment, interest, principal and
+  balance for every month, with the balance left today.
 - **Appointments** — test drives, deliveries, service visits and calls, grouped
   by day.
 - **Automations** — speed-to-lead, reminders, no-show recovery, review

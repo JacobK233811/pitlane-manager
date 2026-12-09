@@ -1,5 +1,6 @@
 import type { MiddlewareHandler } from 'hono'
 
+import { monthlyPayment } from '../shared/loan'
 import type { AppContext } from './env'
 
 // Schema lives with the Worker: D1 has no migration tool on Freebuff Sites, so
@@ -179,6 +180,27 @@ const SCHEMA = [
     replied_at INTEGER
   )`,
   `CREATE INDEX IF NOT EXISTS reviews_owner ON reviews(owner_sub, created_at DESC)`,
+  // Auction purchases and the loans that financed them.
+  `CREATE TABLE IF NOT EXISTS auction_purchases (
+    id TEXT PRIMARY KEY,
+    owner_sub TEXT NOT NULL,
+    vehicle_id TEXT,
+    title TEXT NOT NULL,
+    auction TEXT,
+    lot_no TEXT,
+    purchase_date TEXT NOT NULL,
+    price INTEGER NOT NULL DEFAULT 0,
+    fees INTEGER NOT NULL DEFAULT 0,
+    down_payment INTEGER NOT NULL DEFAULT 0,
+    financed INTEGER NOT NULL DEFAULT 0,
+    lender TEXT,
+    annual_rate REAL NOT NULL DEFAULT 0,
+    term_months INTEGER NOT NULL DEFAULT 0,
+    start_date TEXT,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS auction_purchases_owner ON auction_purchases(owner_sub, purchase_date DESC)`,
   // Marketplace: independent vendors, the times they post, and dealer jobs.
   `CREATE TABLE IF NOT EXISTS vendors (
     id TEXT PRIMARY KEY,
@@ -497,6 +519,37 @@ export function mapReview(r: Row) {
   }
 }
 
+export function mapAuctionPurchase(r: Row) {
+  const price = Number(r.price ?? 0)
+  const fees = Number(r.fees ?? 0)
+  const downPayment = Number(r.down_payment ?? 0)
+  const financed = Number(r.financed ?? 0) === 1
+  const months = Number(r.term_months ?? 0)
+  const annualRate = Number(r.annual_rate ?? 0)
+  const amountFinanced = Math.max(0, price + fees - downPayment)
+  return {
+    id: r.id as string,
+    vehicleId: (r.vehicle_id as string | null) ?? null,
+    vehicleLabel: (r.vehicle_label as string | null) ?? null,
+    title: r.title as string,
+    auction: (r.auction as string | null) ?? null,
+    lotNo: (r.lot_no as string | null) ?? null,
+    purchaseDate: r.purchase_date as string,
+    price,
+    fees,
+    downPayment,
+    financed,
+    lender: (r.lender as string | null) ?? null,
+    annualRate,
+    termMonths: months,
+    startDate: (r.start_date as string | null) ?? null,
+    amountFinanced,
+    monthlyPayment: financed && amountFinanced > 0 && months > 0 ? monthlyPayment(amountFinanced, annualRate, months) : null,
+    createdAt: Number(r.created_at),
+    updatedAt: Number(r.updated_at),
+  }
+}
+
 export function mapVendor(r: Row) {
   let skills: string[] = []
   try {
@@ -610,6 +663,12 @@ export const APPOINTMENT_SELECT = `
     CASE WHEN v.id IS NULL THEN NULL ELSE v.year || ' ' || v.make || ' ' || v.model END AS vehicle_label
   FROM appointments ap
   LEFT JOIN contacts ct ON ct.id = ap.contact_id AND ct.owner_sub = ap.owner_sub
+  LEFT JOIN vehicles v ON v.id = ap.vehicle_id AND v.owner_sub = ap.owner_sub`
+
+export const AUCTION_SELECT = `
+  SELECT ap.*,
+    CASE WHEN v.id IS NULL THEN NULL ELSE v.year || ' ' || v.make || ' ' || v.model END AS vehicle_label
+  FROM auction_purchases ap
   LEFT JOIN vehicles v ON v.id = ap.vehicle_id AND v.owner_sub = ap.owner_sub`
 
 export const VENDOR_SELECT = `

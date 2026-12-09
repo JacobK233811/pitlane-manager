@@ -329,6 +329,30 @@ export interface MarketplaceJob {
   updatedAt: number
 }
 
+// Auction purchases: cars bought at auction, some with a floorplan loan.
+
+export interface AuctionPurchase {
+  id: string
+  vehicleId: string | null
+  vehicleLabel: string | null
+  title: string
+  auction: string | null
+  lotNo: string | null
+  purchaseDate: string
+  price: number
+  fees: number
+  downPayment: number
+  financed: boolean
+  lender: string | null
+  annualRate: number
+  termMonths: number
+  startDate: string | null
+  amountFinanced: number
+  monthlyPayment: number | null
+  createdAt: number
+  updatedAt: number
+}
+
 export interface Me {
   user: { sub: string; name?: string; email?: string; picture?: string }
   workspace: { name: string; seededAt: number | null }

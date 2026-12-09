@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { CalendarClock, Car, Handshake, MessageSquare, Search, Store, Users, Wrench } from 'lucide-react'
+import { CalendarClock, Car, Gavel, Handshake, MessageSquare, Search, Store, Users, Wrench } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -82,6 +82,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     { key: 's-inventory', label: 'Go to inventory', to: '/inventory', icon: <Car className="size-4 text-muted" /> },
     { key: 's-appointments', label: 'Go to appointments', to: '/appointments', icon: <CalendarClock className="size-4 text-muted" /> },
     { key: 's-marketplace', label: 'Go to marketplace', to: '/marketplace', icon: <Store className="size-4 text-muted" /> },
+    { key: 's-auctions', label: 'Go to auction buys', to: '/auctions', icon: <Gavel className="size-4 text-muted" /> },
   ]
   const list = q.trim() ? items : shortcuts
 

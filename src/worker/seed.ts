@@ -521,6 +521,47 @@ export async function seedWorkspace(db: D1Database, owner: string) {
     )
   })
 
+  // Auction buys, with floorplan loans on most of them.
+  const auctionSeeds: [number, string, string, number, number, number, boolean, string | null, number, number, number, number | null][] = [
+    // vehicle index, auction, lot, price, fees, down, financed, lender, rate, term months, bought days ago, start days ago
+    [4, 'Manheim Spokane', '4412', 31500, 850, 5000, true, 'NextGear Capital', 8.9, 36, 40, 35],
+    [7, 'ADESA Seattle', '2280', 28900, 700, 0, true, 'AFC', 9.4, 48, 95, 88],
+    [5, 'Manheim Portland', '7731', 22400, 650, 2500, true, 'NextGear Capital', 7.75, 36, 150, 144],
+    [10, 'ADESA Spokane', '1098', 30100, 900, 3000, true, 'Ally Floorplan', 6.5, 24, 22, 15],
+    [12, 'Copart Spokane', '5510', 13900, 500, 14400, false, null, 0, 0, 70, null],
+  ]
+  auctionSeeds.forEach(([vehicleIndex, auction, lot, price, fees, downPayment, financed, lender, rate, termMonths, boughtDaysAgo, startDaysAgo]) => {
+    const vehicle = vehicles[vehicleIndex]
+    const purchaseDate = new Date(t - boughtDaysAgo * DAY).toISOString().slice(0, 10)
+    const startDate = startDaysAgo === null ? null : new Date(t - startDaysAgo * DAY).toISOString().slice(0, 10)
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO auction_purchases (id, owner_sub, vehicle_id, title, auction, lot_no, purchase_date, price, fees, down_payment, financed, lender, annual_rate, term_months, start_date, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          id(),
+          owner,
+          vehicleIds[vehicleIndex],
+          `${vehicle[1]} ${vehicle[2]} ${vehicle[3]}`,
+          auction,
+          lot,
+          purchaseDate,
+          price,
+          fees,
+          downPayment,
+          financed ? 1 : 0,
+          lender,
+          rate,
+          termMonths,
+          startDate,
+          t - boughtDaysAgo * DAY,
+          t - boughtDaysAgo * DAY,
+        ),
+    )
+  })
+
   // Marketplace: independent vendors, their posted times, and past plus booked jobs.
   const vendorSeeds = [
     { name: 'Marco Reyes', business: 'Reyes Wheel Works', category: 'tires', headline: 'Mobile tire and rim service for dealer lots', area: 'Spokane Valley', travel: 25, rate: 85, min: 1, available: true, phone: '+1 (509) 555-0210', skills: ['Mount and balance', 'Rim repair', 'TPMS reset', 'Road force balance'], bio: 'Twelve years on tire shop floors. I bring the balancer to your lot and leave the wheels torqued to spec.' },
@@ -678,7 +719,7 @@ export async function seedWorkspace(db: D1Database, owner: string) {
 
 export async function clearWorkspace(db: D1Database, owner: string) {
   await db.batch(
-    ['vendor_jobs', 'vendor_slots', 'vendors', 'reviews', 'automations', 'appointments', 'messages', 'conversations', 'vehicles', 'activities', 'tasks', 'files', 'deals', 'contacts', 'companies'].map((table) =>
+    ['vendor_jobs', 'vendor_slots', 'vendors', 'auction_purchases', 'reviews', 'automations', 'appointments', 'messages', 'conversations', 'vehicles', 'activities', 'tasks', 'files', 'deals', 'contacts', 'companies'].map((table) =>
       db.prepare(`DELETE FROM ${table} WHERE owner_sub = ?`).bind(owner),
     ),
   )

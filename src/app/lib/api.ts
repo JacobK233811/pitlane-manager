@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type {
   Activity,
   Appointment,
+  AuctionPurchase,
   Automation,
   Company,
   Contact,
@@ -158,6 +159,13 @@ export interface ReviewsResponse {
   }
 }
 export const useReviews = () => useQuery({ queryKey: ['reviews'], queryFn: () => api<ReviewsResponse>('/reviews') })
+
+export const useAuctionPurchases = (financed?: boolean) =>
+  useQuery({
+    queryKey: ['auctions', financed ?? 'all'],
+    queryFn: () => api<{ items: AuctionPurchase[] }>(`/auction-purchases${financed === undefined ? '' : `?financed=${financed ? 1 : 0}`}`),
+    placeholderData: (previous) => previous,
+  })
 
 export interface JobsResponse {
   items: MarketplaceJob[]

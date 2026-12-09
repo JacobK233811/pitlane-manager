@@ -4,6 +4,7 @@ import { authMode, getAuth, requireUser } from './auth'
 import { requireDb } from './db'
 import type { AppContext, Env } from './env'
 import { activities } from './routes/activities'
+import { auctions } from './routes/auctions'
 import { companies } from './routes/companies'
 import { contacts } from './routes/contacts'
 import { dealer } from './routes/dealer'
@@ -30,6 +31,7 @@ api.route('/', workspace)
 api.route('/contacts', contacts)
 api.route('/companies', companies)
 api.route('/', dealer)
+api.route('/', auctions)
 api.route('/marketplace', marketplace)
 api.route('/deals', deals)
 api.route('/tasks', tasks)

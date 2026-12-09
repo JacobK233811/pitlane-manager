@@ -4,6 +4,9 @@ const compact = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'U
 export const money = (value: number) => currency.format(value)
 export const moneyCompact = (value: number) => compact.format(value)
 
+const currencyExact = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 2 })
+export const moneyExact = (value: number) => currencyExact.format(value)
+
 export function relativeTime(ts: number, now = Date.now()): string {
   const diff = now - ts
   const minutes = Math.round(diff / 60_000)

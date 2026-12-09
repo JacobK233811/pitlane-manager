@@ -5,6 +5,7 @@ import { Shell } from './components/Shell'
 import { Spinner, ToastProvider } from './components/ui'
 import { ApiError, useMe } from './lib/api'
 import { Appointments } from './pages/Appointments'
+import { AuctionBuys } from './pages/AuctionBuys'
 import { Automations } from './pages/Automations'
 import { Companies } from './pages/Companies'
 import { CompanyDetail } from './pages/CompanyDetail'
@@ -50,6 +51,7 @@ function Gate() {
         <Route path="contacts/:id" element={<ContactDetail />} />
         <Route path="deals" element={<Deals />} />
         <Route path="inventory" element={<Inventory />} />
+        <Route path="auctions" element={<AuctionBuys />} />
         <Route path="marketplace" element={<Marketplace />} />
         <Route path="jobs" element={<WorkOrders />} />
         <Route path="companies" element={<Companies />} />
