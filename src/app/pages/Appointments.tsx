@@ -1,0 +1,455 @@
+import { Calendar, Car, KeyRound, MoreHorizontal, Pencil, Phone, Plus, Trash2, Wrench } from 'lucide-react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
+
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  Dialog,
+  EmptyState,
+  Field,
+  Input,
+  Menu,
+  PageHeader,
+  Select,
+  Skeleton,
+  Textarea,
+  useFieldId,
+  useToast,
+} from '../components/ui'
+import { api, useApiMutation, useAppointments, useContacts, useVehicles } from '../lib/api'
+import { cx } from '../lib/cx'
+import type { Appointment, AppointmentKind, AppointmentStatus } from '../../shared/types'
+
+const DAY = 86_400_000
+
+const kindMeta: Record<AppointmentKind, { label: string; icon: React.ReactNode }> = {
+  test_drive: { label: 'Test drive', icon: <Car className="size-3.5" /> },
+  service: { label: 'Service', icon: <Wrench className="size-3.5" /> },
+  delivery: { label: 'Delivery', icon: <KeyRound className="size-3.5" /> },
+  call: { label: 'Call', icon: <Phone className="size-3.5" /> },
+}
+
+const statusMeta: Record<AppointmentStatus, { label: string; tone: 'neutral' | 'info' | 'success' | 'warning' | 'danger' }> = {
+  scheduled: { label: 'Scheduled', tone: 'neutral' },
+  confirmed: { label: 'Confirmed', tone: 'info' },
+  showed: { label: 'Showed', tone: 'success' },
+  no_show: { label: 'No-show', tone: 'danger' },
+  canceled: { label: 'Canceled', tone: 'neutral' },
+}
+
+const pad = (n: number) => String(n).padStart(2, '0')
+const dateValue = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const timeValue = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`
+const clock = (ts: number) => new Date(ts).toLocaleTimeString('en', { hour: 'numeric', minute: '2-digit' })
+const startOfDay = (ts = Date.now()) => {
+  const d = new Date(ts)
+  d.setHours(0, 0, 0, 0)
+  return d.getTime()
+}
+
+function dayLabel(ts: number): string {
+  const diff = Math.round((startOfDay(ts) - startOfDay()) / DAY)
+  if (diff === 0) return 'Today'
+  if (diff === 1) return 'Tomorrow'
+  return new Date(ts).toLocaleDateString('en', { weekday: 'short', month: 'short', day: 'numeric' })
+}
+
+export function Appointments() {
+  const { data, isLoading } = useAppointments()
+  const toast = useToast()
+  const [creating, setCreating] = useState(false)
+  const [editing, setEditing] = useState<Appointment | null>(null)
+  const [deleting, setDeleting] = useState<Appointment | null>(null)
+  const [showPast, setShowPast] = useState(false)
+
+  const items = data?.items ?? []
+  const today = startOfDay()
+  const tomorrow = today + DAY
+
+  const scheduled = items.filter((a) => a.status !== 'canceled')
+  const todayItems = scheduled.filter((a) => a.startsAt >= today && a.startsAt < tomorrow)
+  const weekItems = scheduled.filter((a) => a.startsAt >= today && a.startsAt < today + 7 * DAY)
+  const noShows = items.filter((a) => a.status === 'no_show' && a.startsAt >= Date.now() - 30 * DAY)
+  const upcoming = [...scheduled.filter((a) => a.startsAt >= today)].sort((a, b) => a.startsAt - b.startsAt)
+  const past = [...items.filter((a) => a.startsAt < today)].sort((a, b) => b.startsAt - a.startsAt).slice(0, 25)
+
+  const groups = useMemo(() => {
+    const map = new Map<number, Appointment[]>()
+    for (const appointment of upcoming) {
+      const key = startOfDay(appointment.startsAt)
+      const list = map.get(key) ?? []
+      list.push(appointment)
+      map.set(key, list)
+    }
+    return [...map.entries()]
+  }, [upcoming])
+
+  const update = useApiMutation(
+    (input: { id: string; status: AppointmentStatus }) => api(`/appointments/${input.id}`, { method: 'PATCH', json: { status: input.status } }),
+    ['appointments', 'overview'],
+    { onSuccess: (_result, input) => toast(`Marked ${statusMeta[input.status].label.toLowerCase()}`) },
+  )
+  const remove = useApiMutation((id: string) => api(`/appointments/${id}`, { method: 'DELETE' }), ['appointments', 'overview'], {
+    onSuccess: () => {
+      toast('Appointment deleted')
+      setDeleting(null)
+    },
+  })
+
+  const kpis = [
+    { label: 'Today', value: String(todayItems.length), hint: todayItems[0] ? `Next at ${clock(todayItems[0].startsAt)}` : 'Nothing booked' },
+    { label: 'Next 7 days', value: String(weekItems.length), hint: 'Test drives, deliveries and calls' },
+    { label: 'No-shows', value: String(noShows.length), hint: 'Last 30 days' },
+  ]
+
+  return (
+    <div className="mx-auto max-w-[1100px] p-5 sm:p-8">
+      <PageHeader
+        title="Appointments"
+        subtitle={data ? `${weekItems.length} scheduled this week` : undefined}
+        actions={
+          <Button variant="primary" onClick={() => setCreating(true)}>
+            <Plus />
+            New appointment
+          </Button>
+        }
+      />
+
+      <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {isLoading
+          ? Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-[92px] rounded-card" />)
+          : kpis.map((kpi) => (
+              <Card key={kpi.label} className="flex h-[92px] flex-col justify-between p-4">
+                <p className="text-[13px] text-muted">{kpi.label}</p>
+                <div>
+                  <p className="text-[22px] font-semibold tabular-nums tracking-[-0.02em]">{kpi.value}</p>
+                  <p className="mt-0.5 truncate text-[12px] text-faint">{kpi.hint}</p>
+                </div>
+              </Card>
+            ))}
+      </div>
+
+      <div className="mt-6">
+        {isLoading ? (
+          <div className="flex flex-col gap-2">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-16 rounded-card" />
+            ))}
+          </div>
+        ) : groups.length === 0 ? (
+          <Card>
+            <EmptyState
+              icon={<Calendar />}
+              title="No appointments booked"
+              description="Book a test drive, a delivery or a follow-up call and it shows up here."
+              action={
+                <Button variant="primary" onClick={() => setCreating(true)}>
+                  <Plus />
+                  New appointment
+                </Button>
+              }
+            />
+          </Card>
+        ) : (
+          <div className="flex flex-col gap-7">
+            {groups.map(([day, list]) => (
+              <section key={day}>
+                <header className="mb-2 flex items-baseline gap-2 px-1">
+                  <h2 className="text-[14px] font-semibold">{dayLabel(day)}</h2>
+                  <span className="text-[12.5px] tabular-nums text-faint">
+                    {list.length} {list.length === 1 ? 'appointment' : 'appointments'}
+                  </span>
+                </header>
+                <div className="overflow-hidden rounded-card border border-line bg-surface">
+                  {list.map((appointment) => (
+                    <Row
+                      key={appointment.id}
+                      appointment={appointment}
+                      onStatus={(status) => update.mutate({ id: appointment.id, status })}
+                      onEdit={() => setEditing(appointment)}
+                      onDelete={() => setDeleting(appointment)}
+                      busy={update.isPending && update.variables?.id === appointment.id}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {past.length > 0 && (
+        <div className="mt-8">
+          <button
+            type="button"
+            onClick={() => setShowPast((v) => !v)}
+            className="flex h-8 items-center gap-2 px-1 text-[13px] font-medium text-muted transition-colors hover:text-fg"
+          >
+            {showPast ? 'Hide past appointments' : `Past appointments (${past.length})`}
+          </button>
+          {showPast && (
+            <div className="mt-2 overflow-hidden rounded-card border border-line bg-surface opacity-80">
+              {past.map((appointment) => (
+                <Row
+                  key={appointment.id}
+                  appointment={appointment}
+                  onStatus={(status) => update.mutate({ id: appointment.id, status })}
+                  onEdit={() => setEditing(appointment)}
+                  onDelete={() => setDeleting(appointment)}
+                  past
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      <AppointmentForm open={creating} onClose={() => setCreating(false)} />
+      <AppointmentForm open={editing !== null} initial={editing ?? undefined} onClose={() => setEditing(null)} />
+      <ConfirmDialog
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => deleting && remove.mutate(deleting.id)}
+        loading={remove.isPending}
+        title="Delete this appointment?"
+        description="The time is released and the customer is no longer expected."
+      />
+    </div>
+  )
+}
+
+function Row({
+  appointment,
+  onStatus,
+  onEdit,
+  onDelete,
+  past,
+  busy,
+}: {
+  appointment: Appointment
+  onStatus: (status: AppointmentStatus) => void
+  onEdit: () => void
+  onDelete: () => void
+  past?: boolean
+  busy?: boolean
+}) {
+  const kind = kindMeta[appointment.kind]
+  const status = statusMeta[appointment.status]
+  const name = appointment.contactName ?? 'No customer'
+
+  return (
+    <div className={cx('flex min-h-[64px] items-center gap-3 border-b border-line px-4 py-2.5 last:border-b-0', busy && 'opacity-60')}>
+      <div className="w-[74px] shrink-0">
+        <p className="text-[13.5px] font-medium tabular-nums">{clock(appointment.startsAt)}</p>
+        <p className="text-[11.5px] tabular-nums text-faint">{appointment.durationMin} min</p>
+      </div>
+      <div className="hidden shrink-0 sm:block">
+        <Avatar name={name} hue={appointment.contactHue ?? 220} size={30} />
+      </div>
+      <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 items-center gap-2">
+          {appointment.contactId ? (
+            <Link to={`/contacts/${appointment.contactId}`} className="truncate text-[13.5px] font-medium hover:underline">
+              {name}
+            </Link>
+          ) : (
+            <span className="truncate text-[13.5px] font-medium text-muted">{name}</span>
+          )}
+          <span className={cx('hidden items-center gap-1 text-[12px] sm:inline-flex', past ? 'text-faint' : 'text-muted')}>
+            {kind.icon}
+            {kind.label}
+          </span>
+        </div>
+        <p className="mt-0.5 truncate text-[12.5px] text-faint">
+          {appointment.vehicleLabel ?? (appointment.kind === 'call' ? 'Phone call' : 'No vehicle chosen')}
+          {past && appointment.status !== 'scheduled' ? ` · ${new Date(appointment.startsAt).toLocaleDateString('en', { month: 'short', day: 'numeric' })}` : ''}
+        </p>
+      </div>
+      <Badge tone={status.tone} className="hidden sm:inline-flex">
+        {status.label}
+      </Badge>
+      <Menu
+        trigger={
+          <Button variant="ghost" size="icon-sm" aria-label={`Actions for ${name}`}>
+            <MoreHorizontal />
+          </Button>
+        }
+        items={[
+          ...(['confirmed', 'showed', 'no_show', 'canceled'] as AppointmentStatus[])
+            .filter((key) => key !== appointment.status)
+            .map((key) => ({ label: `Mark ${statusMeta[key].label.toLowerCase()}`, onSelect: () => onStatus(key) })),
+          { label: 'Edit', icon: <Pencil />, onSelect: onEdit },
+          { label: 'Delete', icon: <Trash2 />, danger: true, onSelect: onDelete },
+        ]}
+      />
+    </div>
+  )
+}
+
+function defaultStart(): Date {
+  const d = new Date(Date.now() + 3_600_000)
+  d.setMinutes(0, 0, 0)
+  return d
+}
+
+function blankAppointment(initial?: Appointment) {
+  const start = initial ? new Date(initial.startsAt) : defaultStart()
+  return {
+    contactId: initial?.contactId ?? '',
+    vehicleId: initial?.vehicleId ?? '',
+    kind: initial?.kind ?? ('test_drive' as AppointmentKind),
+    date: dateValue(start),
+    time: timeValue(start),
+    durationMin: String(initial?.durationMin ?? 45),
+    status: initial?.status ?? ('scheduled' as AppointmentStatus),
+    notes: initial?.notes ?? '',
+  }
+}
+
+function FieldInput(props: React.ComponentPropsWithoutRef<typeof Input>) {
+  const id = useFieldId()
+  return <Input id={id} {...props} />
+}
+
+function FieldSelect(props: React.ComponentPropsWithoutRef<typeof Select>) {
+  const id = useFieldId()
+  return <Select id={id} {...props} />
+}
+
+function FieldTextarea(props: React.ComponentPropsWithoutRef<typeof Textarea>) {
+  const id = useFieldId()
+  return <Textarea id={id} {...props} />
+}
+
+function AppointmentForm({ open, onClose, initial }: { open: boolean; onClose: () => void; initial?: Appointment }) {
+  const toast = useToast()
+  const { data: contacts } = useContacts({ sort: 'name' })
+  const { data: vehicles } = useVehicles()
+  const [form, setForm] = useState(() => blankAppointment(initial))
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (open) {
+      setForm(blankAppointment(initial))
+      setError('')
+    }
+  }, [open, initial])
+
+  const save = useApiMutation(
+    (input: typeof form) => {
+      const startsAt = new Date(`${input.date}T${input.time}:00`).getTime()
+      if (!input.date || !input.time || !Number.isFinite(startsAt)) throw new Error('Choose a valid date and time.')
+      const payload = {
+        contactId: input.contactId || null,
+        vehicleId: input.vehicleId || null,
+        kind: input.kind,
+        startsAt,
+        durationMin: Number(input.durationMin),
+        status: input.status,
+        notes: input.notes || null,
+      }
+      return initial
+        ? api<{ appointment: Appointment }>(`/appointments/${initial.id}`, { method: 'PATCH', json: payload })
+        : api<{ appointment: Appointment }>('/appointments', { method: 'POST', json: payload })
+    },
+    ['appointments', 'overview', 'contacts', 'contact'],
+    {
+      onSuccess: () => {
+        toast(initial ? 'Appointment updated' : 'Appointment booked')
+        onClose()
+      },
+    },
+  )
+
+  function submit(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+    save.mutate(form)
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={initial ? 'Edit appointment' : 'New appointment'}
+      description="Test drives, deliveries, service visits and calls."
+      footer={
+        <>
+          <Button onClick={onClose}>Cancel</Button>
+          <Button variant="primary" type="submit" form="appointment-form" loading={save.isPending}>
+            {initial ? 'Save' : 'Book'}
+          </Button>
+        </>
+      }
+    >
+      <form id="appointment-form" onSubmit={submit} className="grid gap-4">
+        <Field label="Customer">
+          <FieldSelect value={form.contactId} onChange={(e) => setForm({ ...form, contactId: e.target.value })}>
+            <option value="">None yet</option>
+            {contacts?.items.map((contact) => (
+              <option key={contact.id} value={contact.id}>
+                {contact.firstName} {contact.lastName}
+                {contact.phone ? ` · ${contact.phone}` : ''}
+              </option>
+            ))}
+          </FieldSelect>
+        </Field>
+        <Field label="Vehicle">
+          <FieldSelect value={form.vehicleId} onChange={(e) => setForm({ ...form, vehicleId: e.target.value })}>
+            <option value="">No vehicle</option>
+            {vehicles?.items.map((vehicle) => (
+              <option key={vehicle.id} value={vehicle.id}>
+                {vehicle.year} {vehicle.make} {vehicle.model} · {vehicle.stockNo}
+              </option>
+            ))}
+          </FieldSelect>
+        </Field>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Type">
+            <FieldSelect value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value as AppointmentKind })}>
+              {(Object.keys(kindMeta) as AppointmentKind[]).map((key) => (
+                <option key={key} value={key}>
+                  {kindMeta[key].label}
+                </option>
+              ))}
+            </FieldSelect>
+          </Field>
+          <Field label="Length">
+            <FieldSelect value={form.durationMin} onChange={(e) => setForm({ ...form, durationMin: e.target.value })}>
+              {[15, 30, 45, 60, 90].map((minutes) => (
+                <option key={minutes} value={minutes}>
+                  {minutes} min
+                </option>
+              ))}
+            </FieldSelect>
+          </Field>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Date">
+            <FieldInput required type="date" value={form.date} onChange={(e) => setForm({ ...form, date: e.target.value })} />
+          </Field>
+          <Field label="Time">
+            <FieldInput required type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
+          </Field>
+        </div>
+        <Field label="Status">
+          <FieldSelect value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as AppointmentStatus })}>
+            {(Object.keys(statusMeta) as AppointmentStatus[]).map((key) => (
+              <option key={key} value={key}>
+                {statusMeta[key].label}
+              </option>
+            ))}
+          </FieldSelect>
+        </Field>
+        <Field label="Notes">
+          <FieldTextarea placeholder="Trade details, pickup time, who is coming" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
+        </Field>
+        {(error || save.error?.message) && <p className="text-[13px] text-danger">{error || save.error?.message}</p>}
+      </form>
+    </Dialog>
+  )
+}
