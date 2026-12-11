@@ -8,6 +8,7 @@
     "build": "vite build && node scripts/postbuild.mjs",
     "preview": "vite preview",
     "build:astro": "astro build",
+    "check:schema": "node scripts/generate-migration.mjs --check",
     "typecheck": "tsc --noEmit",
     "test": "bun test tests"
   },

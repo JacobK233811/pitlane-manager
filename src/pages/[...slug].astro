@@ -1,11 +1,11 @@
 ---
 import '../styles.css'
 import { App } from '../app/App'
-import { signWorkspaceId, verifyWorkspaceCookie } from '../shared/workspace-cookie'
+import { signWorkspaceId, verifyWorkspaceCookie, workspaceSecret } from '../shared/workspace-cookie'
 
 export const prerender = false
 
-const secret = process.env.PITLANE_SECRET ?? 'pitlane-local-development-secret'
+const secret = workspaceSecret()
 const current = await verifyWorkspaceCookie(Astro.cookies.get('pitlane_ws')?.value, secret)
 if (!current) {
   const id = `ws_${crypto.randomUUID().replace(/-/g, '')}`
@@ -17,6 +17,10 @@ if (!current) {
     maxAge: 60 * 60 * 24 * 365,
   })
 }
+
+// The page is per-visitor: it may set a cookie, so no shared cache may keep it.
+Astro.response.headers.set('Cache-Control', 'private, no-store')
+Astro.response.headers.set('Vary', 'Cookie')
 ---
 
 <!doctype html>

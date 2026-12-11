@@ -13,6 +13,18 @@ async function signature(id: string, secret: string): Promise<string> {
   return toBase64Url(new Uint8Array(await crypto.subtle.sign('HMAC', key, encoder.encode(id))))
 }
 
+/**
+ * The signing secret. There is no built-in default: a value in the repo would
+ * let anyone forge a workspace cookie. Set PITLANE_SECRET in the environment.
+ */
+export function workspaceSecret(): string {
+  const secret = process.env.PITLANE_SECRET
+  if (!secret || secret.length < 16) {
+    throw new Error('PITLANE_SECRET is missing or shorter than 16 characters. Set it in the app environment.')
+  }
+  return secret
+}
+
 export async function signWorkspaceId(id: string, secret: string): Promise<string> {
   return `${id}.${await signature(id, secret)}`
 }
@@ -36,7 +48,14 @@ export function readCookie(header: string | null, name: string): string | undefi
   for (const part of header.split(';')) {
     const eq = part.indexOf('=')
     if (eq === -1) continue
-    if (part.slice(0, eq).trim() === name) return decodeURIComponent(part.slice(eq + 1).trim())
+    if (part.slice(0, eq).trim() === name) {
+      try {
+        return decodeURIComponent(part.slice(eq + 1).trim())
+      } catch {
+        // A malformed value is treated as no cookie, not as a server error.
+        return undefined
+      }
+    }
   }
   return undefined
 }

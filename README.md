@@ -67,9 +67,10 @@ browser
   secret is an Amplify environment variable, not a value in the repo.
 - **Schema is a migration.** `migrations/` holds the tables, generated from the
   list in `src/worker/db.ts` by `scripts/generate-migration.mjs` and applied by
-  `aws amplifygen3 deploy`. Row level security is on with no policies or grants,
-  so the public Data API can read nothing; the app reaches the data through its
-  own connection.
+  `aws amplifygen3 deploy`. `bun run check:schema` fails when the two differ, so
+  a schema edit cannot ship without its migration. Row level security is on with
+  no policies or grants, so the public Data API can read nothing; the app
+  reaches the data through its own connection.
 - **Sample data on first open.** The first request for a new workspace seeds
   the sample dealership, so the dashboard, pipeline, auction loans and vendor
   jobs all have something in them.
@@ -93,6 +94,15 @@ The Amplify build is separate, because it needs the managed Postgres backend:
 bun run build:astro       # .amplify/ (static assets + compute bundle)
 aws amplifygen3 deploy    # preview environment
 ```
+
+On Windows that build can stop while the adapter copies dependencies, because it
+reads from the drive root and hits `C:\\swapfile.sys`. The Linux build in
+Amplify is the one that ships; run the same commands from Linux or WSL if you
+need the bundle locally.
+
+The SSR paths need `PITLANE_SECRET` (16 or more characters). There is no
+default: without it the page fails with a clear message instead of signing
+cookies with a value from the repo.
 
 `amplify.jsonc` holds the app name, the build commands and the backend switch.
 `amplify.local.json` and `.secrets/` are local-only and ignored by git.

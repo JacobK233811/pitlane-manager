@@ -57,7 +57,6 @@ type Queryable = { query: (text: string, values?: unknown[]) => Promise<pg.Query
 
 export interface QueryMeta {
   changes: number
-  last_row_id: number
 }
 
 export interface QueryResult<T> {
@@ -79,7 +78,7 @@ class Statement {
 
   async runOn(client: Queryable): Promise<QueryResult<Record<string, unknown>>> {
     const result = await client.query(translate(this.sql), this.values)
-    return { results: result.rows, success: true, meta: { changes: result.rowCount ?? 0, last_row_id: 0 } }
+    return { results: result.rows, success: true, meta: { changes: result.rowCount ?? 0 } }
   }
 
   async run(): Promise<QueryResult<Record<string, unknown>>> {
@@ -88,7 +87,7 @@ class Statement {
 
   async all<T = Record<string, unknown>>(): Promise<QueryResult<T>> {
     const result = await this.database.query(translate(this.sql), this.values)
-    return { results: result.rows as T[], success: true, meta: { changes: result.rowCount ?? 0, last_row_id: 0 } }
+    return { results: result.rows as T[], success: true, meta: { changes: result.rowCount ?? 0 } }
   }
 
   async first<T = Record<string, unknown>>(column?: string): Promise<T | null> {
@@ -98,10 +97,6 @@ class Statement {
     return results[0] as T
   }
 
-  async raw<T = unknown[]>(): Promise<T[]> {
-    const { results } = await this.all<Record<string, unknown>>()
-    return results.map((row) => Object.values(row)) as T[]
-  }
 }
 
 let poolPromise: Promise<pg.Pool> | null = null
@@ -145,10 +140,6 @@ export class PgDatabase {
     } finally {
       client.release()
     }
-  }
-
-  async exec(): Promise<QueryResult<Record<string, unknown>>> {
-    return { results: [], success: true, meta: { changes: 0, last_row_id: 0 } }
   }
 }
 

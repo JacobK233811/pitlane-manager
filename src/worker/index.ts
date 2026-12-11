@@ -41,10 +41,7 @@ app.route('/api', api)
 
 app.onError((error, c) => {
   console.error(error)
-  // The demo has no sign-in, so a failed seed is the first thing a new visitor
-  // sees. Name the cause there; keep it out of the signed-in app.
-  const detail = c.env.DEMO_WORKSPACES ? { detail: error instanceof Error ? error.message : String(error) } : {}
-  return c.json({ error: 'Something went wrong.', ...detail }, 500)
+  return c.json({ error: 'Something went wrong.' }, 500)
 })
 
 app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Not found.' }, 404) : c.env.ASSETS.fetch(c.req.raw)))
