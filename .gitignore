@@ -6,5 +6,13 @@ dist
 !.dev.vars.example
 .DS_Store
 *.log
+.aws-sam
+
 
 .freebuff
+.astro
+.amplify
+amplify_outputs.json
+
+.secrets/
+/amplify.local.json

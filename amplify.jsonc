@@ -1,0 +1,13 @@
+{
+  "name": "pitlane",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  "deploy": {
+    "install": "bun install --frozen-lockfile",
+    "build": "bun run build:astro",
+    "output_directory": ".amplify"
+  },
+  "backend": {}
+}

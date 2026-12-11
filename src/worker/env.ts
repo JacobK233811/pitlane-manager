@@ -10,6 +10,9 @@ export interface Env {
   FREEBUFF_CLIENT_ID?: string
   FREEBUFF_ISSUER?: string
   APP_ORIGIN?: string
+  // Set by the Astro API route on AWS Amplify: each browser gets its own
+  // signed workspace instead of a signed-in user.
+  DEMO_WORKSPACES?: string
 }
 
 export type Variables = {

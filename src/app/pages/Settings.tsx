@@ -46,11 +46,13 @@ export function Settings() {
               <Button type="submit">Sign out</Button>
             </form>
           ) : (
-            <Badge tone="warning">Development user</Badge>
+            <Badge tone="neutral">Demo workspace</Badge>
           )}
         </div>
         {me.capabilities.auth === 'development' && (
-          <p className="mt-2 text-[12.5px] text-faint">Sign in with Freebuff is not configured yet. Run the app with FREEBUFF_CLIENT_ID set to use real accounts.</p>
+          <p className="mt-2 text-[12.5px] text-faint">
+            This workspace is private to your browser. It starts with sample data, and nothing here is shared with other visitors.
+          </p>
         )}
       </section>
 
@@ -76,9 +78,9 @@ export function Settings() {
         <h2 className="text-[14px] font-semibold">Connections</h2>
         <ul className="mt-3 divide-y divide-line rounded-card border border-line">
           {[
-            ['Database', me.capabilities.database, 'D1 via the DB binding'],
-            ['File storage', me.capabilities.files, 'R2 via the FILES binding'],
-            ['Sign in with Freebuff', me.capabilities.auth === 'freebuff', 'FREEBUFF_CLIENT_ID'],
+            ['Database', me.capabilities.database, 'PostgreSQL on AWS Amplify'],
+            ['File storage', me.capabilities.files, 'Not part of this preview'],
+            ['Private workspace', me.capabilities.auth === 'development', 'Signed browser cookie'],
           ].map(([label, ok, detail]) => (
             <li key={label as string} className="flex h-13 items-center gap-3 px-4">
               <span className="min-w-0 flex-1">

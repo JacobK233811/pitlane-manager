@@ -1,0 +1,98 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AmplifyGen3Api",
+      "Effect": "Allow",
+      "Action": ["amplifygen3:*"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "SignInTokenForDatabaseRelay",
+      "Effect": "Allow",
+      "Action": ["signin:CreateOAuth2Token"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "CallerIdentity",
+      "Effect": "Allow",
+      "Action": ["sts:GetCallerIdentity"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "AppRolesReadWrite",
+      "Effect": "Allow",
+      "Action": [
+        "iam:CreateRole",
+        "iam:GetRole",
+        "iam:TagRole",
+        "iam:AttachRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:ListAttachedRolePolicies",
+        "iam:ListRolePolicies"
+      ],
+      "Resource": "arn:aws:iam::156041409439:role/Amplify-pitlane-*"
+    },
+    {
+      "Sid": "PassAppRolesToAmplifyOnly",
+      "Effect": "Allow",
+      "Action": ["iam:PassRole"],
+      "Resource": "arn:aws:iam::156041409439:role/Amplify-pitlane-*",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "amplifygen3.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "ListRolesForNameCheck",
+      "Effect": "Allow",
+      "Action": ["iam:ListRoles"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadManagedPoliciesAmplifyAttaches",
+      "Effect": "Allow",
+      "Action": ["iam:GetPolicy", "iam:GetPolicyVersion"],
+      "Resource": [
+        "arn:aws:iam::aws:policy/PowerUserAccess",
+        "arn:aws:iam::aws:policy/service-role/AmplifyGen3ServiceRolePolicy"
+      ]
+    },
+    {
+      "Sid": "AmplifyHostingBuckets",
+      "Effect": "Allow",
+      "Action": [
+        "s3:CreateBucket",
+        "s3:GetBucketLocation",
+        "s3:GetBucketPolicy",
+        "s3:PutBucketPolicy",
+        "s3:PutBucketPublicAccessBlock",
+        "s3:PutEncryptionConfiguration",
+        "s3:ListBucket"
+      ],
+      "Resource": "arn:aws:s3:::amplify-*"
+    },
+    {
+      "Sid": "ReadAppLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:DescribeLogGroups",
+        "logs:DescribeLogStreams",
+        "logs:GetLogEvents",
+        "logs:FilterLogEvents",
+        "logs:StartQuery",
+        "logs:StopQuery",
+        "logs:GetQueryResults",
+        "logs:PutRetentionPolicy"
+      ],
+      "Resource": "arn:aws:logs:us-east-2:156041409439:log-group:/aws/amplify/*"
+    },
+    {
+      "Sid": "ReadTagKeys",
+      "Effect": "Allow",
+      "Action": ["tag:GetTagKeys", "tag:GetTagValues"],
+      "Resource": "*"
+    }
+  ]
+}

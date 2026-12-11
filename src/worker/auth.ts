@@ -47,12 +47,19 @@ export function getAuth(env: Env): FreebuffAuth | null {
 }
 
 export async function currentUser(env: Env, request: Request): Promise<FreebuffUser | null> {
+  if (env.DEMO_WORKSPACES) {
+    // Set by the API route after it verifies the signed workspace cookie.
+    const sub = request.headers.get('x-pitlane-ws')
+    if (!sub) return null
+    return { sub, name: 'Alex Morgan', email: 'alex@northgateauto.com', email_verified: true }
+  }
   const auth = getAuth(env)
   if (auth) return auth.getUser(request)
   return authMode(env, request) === 'development' ? DEV_USER : null
 }
 
 export function appOrigin(env: Env, request: Request): string | null {
+  if (env.DEMO_WORKSPACES) return new URL(request.url).origin
   return env.APP_ORIGIN || (authMode(env, request) === 'development' ? new URL(request.url).origin : null)
 }
 

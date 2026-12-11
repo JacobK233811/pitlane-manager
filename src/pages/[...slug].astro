@@ -1,0 +1,36 @@
+---
+import '../styles.css'
+import { App } from '../app/App'
+import { signWorkspaceId, verifyWorkspaceCookie } from '../shared/workspace-cookie'
+
+export const prerender = false
+
+const secret = process.env.PITLANE_SECRET ?? 'pitlane-local-development-secret'
+const current = await verifyWorkspaceCookie(Astro.cookies.get('pitlane_ws')?.value, secret)
+if (!current) {
+  const id = `ws_${crypto.randomUUID().replace(/-/g, '')}`
+  Astro.cookies.set('pitlane_ws', await signWorkspaceId(id, secret), {
+    httpOnly: true,
+    sameSite: 'lax',
+    path: '/',
+    secure: Astro.url.protocol === 'https:',
+    maxAge: 60 * 60 * 24 * 365,
+  })
+}
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f6f6f7" />
+    <meta name="description" content="Pitlane — leads, inventory, auction buys and vendor work for independent car dealers." />
+    <title>Pitlane — Dealership growth platform</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body>
+    <div id="root"><App client:only="react" /></div>
+  </body>
+</html>

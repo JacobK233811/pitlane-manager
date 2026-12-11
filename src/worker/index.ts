@@ -14,7 +14,7 @@ import { marketplace } from './routes/marketplace'
 import { tasks } from './routes/tasks'
 import { workspace } from './routes/workspace'
 
-const app = new Hono<AppContext>()
+export const app = new Hono<AppContext>()
 
 // Public: lets the app know how to sign in before any private call.
 app.get('/api/auth/status', (c) => {
@@ -41,7 +41,10 @@ app.route('/api', api)
 
 app.onError((error, c) => {
   console.error(error)
-  return c.json({ error: 'Something went wrong.' }, 500)
+  // The demo has no sign-in, so a failed seed is the first thing a new visitor
+  // sees. Name the cause there; keep it out of the signed-in app.
+  const detail = c.env.DEMO_WORKSPACES ? { detail: error instanceof Error ? error.message : String(error) } : {}
+  return c.json({ error: 'Something went wrong.', ...detail }, 500)
 })
 
 app.notFound((c) => (c.req.path.startsWith('/api/') ? c.json({ error: 'Not found.' }, 404) : c.env.ASSETS.fetch(c.req.raw)))
