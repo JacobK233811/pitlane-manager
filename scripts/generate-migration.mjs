@@ -52,30 +52,55 @@ function render() {
 -- src/worker/db.ts by scripts/generate-migration.mjs.
 `
 
-  return { text: [header, ...postgres, '', ...folded, '', ...rls, ''].join('\n'), tables, count: postgres.length }
+  return {
+    text: [header, ...postgres, '', ...folded, '', ...rls, ''].join('\n'),
+    statements: [...postgres, ...folded, ...rls],
+    tables,
+    count: postgres.length,
+  }
 }
+
+const normalize = (sql) =>
+  sql
+    .replace(/\r\n/g, '\n')
+    .replace(/--[^\n]*/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/;\s*$/, '')
+    .trim()
+    .toLowerCase()
 
 const arg = process.argv[2]
 
 if (arg === '--check') {
-  // The initial migration is the only file the schema generator owns. A later
-  // migration that changes the schema needs its own row here, so the check
-  // keeps pointing at the file it generated.
+  // The initial migration holds the schema as it shipped. A later migration
+  // adds new tables, so every statement in db.ts must appear in one of them.
+  // A new table without its own migration, or an edited column, fails here.
   const folder = 'migrations'
-  const initial = fs.readdirSync(folder).find((name) => name.endsWith('_initial_schema.sql'))
+  const files = fs.readdirSync(folder).filter((name) => name.endsWith('.sql'))
+  const initial = files.find((name) => name.endsWith('_initial_schema.sql'))
   if (!initial) {
     console.error('No migrations/*_initial_schema.sql file to compare with.')
     process.exit(1)
   }
-  const file = path.join(folder, initial)
-  const current = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
-  const { text } = render()
-  if (current !== text) {
-    console.error(`Schema drift: ${file} does not match src/worker/db.ts.`)
-    console.error('Write the change as a new migration; do not edit an applied one.')
+  const initialText = fs.readFileSync(path.join(folder, initial), 'utf8')
+  const laterText = files
+    .filter((name) => name !== initial)
+    .map((name) => fs.readFileSync(path.join(folder, name), 'utf8'))
+    .join('\n')
+  const pool = normalize(`${initialText}\n${laterText}`)
+  const { statements, tables } = render()
+
+  const missing = statements.filter((sql) => !pool.includes(normalize(sql)))
+  const dropped = tables.filter((name) => !initialText.includes(`public.${name}`) && !laterText.includes(`public.${name}`))
+
+  if (missing.length || dropped.length) {
+    console.error(`Schema drift: ${missing.length} statement(s) in src/worker/db.ts have no migration.`)
+    for (const sql of missing) console.error(`  ${sql.split('\n')[0].slice(0, 120)}`)
+    if (dropped.length) console.error(`  tables with no migration: ${dropped.join(', ')}`)
+    console.error(`Add a new migration under ${folder}/; do not edit an applied one.`)
     process.exit(1)
   }
-  console.log(`Schema matches ${file}.`)
+  console.log(`Schema matches ${files.length} migration file(s).`)
 } else if (arg) {
   const { text, tables, count } = render()
   fs.writeFileSync(arg, text)

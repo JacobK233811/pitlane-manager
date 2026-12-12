@@ -3,7 +3,8 @@ import { CalendarClock, Car, Gavel, Handshake, MessageSquare, Search, Store, Use
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 
-import { useSearch } from '../lib/api'
+import { isCrmOnly, isDealerOnly } from '../../shared/access'
+import { useMe, useSearch } from '../lib/api'
 import { cx } from '../lib/cx'
 import { moneyCompact } from '../lib/format'
 import { Avatar, CompanyMark } from './ui'
@@ -15,6 +16,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   const [active, setActive] = useState(0)
   const navigate = useNavigate()
   const { data } = useSearch(q)
+  const crmOnly = isCrmOnly(useMe().data?.user.role)
 
   useEffect(() => {
     if (!open) {
@@ -84,7 +86,8 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     { key: 's-marketplace', label: 'Go to marketplace', to: '/marketplace', icon: <Store className="size-4 text-muted" /> },
     { key: 's-auctions', label: 'Go to auction buys', to: '/auctions', icon: <Gavel className="size-4 text-muted" /> },
   ]
-  const list = q.trim() ? items : shortcuts
+  // The admin has no dealer screens, so a shortcut or a result there would bounce back.
+  const list = (q.trim() ? items : shortcuts).filter((item) => !crmOnly || !isDealerOnly(item.to))
 
   useEffect(() => setActive(0), [q, list.length])
 
@@ -125,7 +128,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   if (e.key === 'Enter' && list[active]) go(list[active])
                   if (e.key === 'Escape') onClose()
                 }}
-                placeholder="Search leads, vehicles and deals"
+                placeholder={crmOnly ? 'Search leads and deals' : 'Search leads, vehicles and deals'}
                 className="h-full flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint"
               />
             </div>

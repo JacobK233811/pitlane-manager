@@ -1,7 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import type { AdminUser, AuthStatus } from '../../shared/auth'
 import type {
   Activity,
+  AiAgent,
+  AiMessage,
+  AiSession,
+  AiSetup,
   Appointment,
   AuctionPurchase,
   Automation,
@@ -62,6 +67,21 @@ export async function api<T>(path: string, init?: RequestInit & { json?: unknown
 // Queries
 
 export const useMe = () => useQuery({ queryKey: ['me'], queryFn: () => api<Me>('/me'), retry: false, staleTime: 60_000 })
+
+export const useAuthStatus = () =>
+  useQuery({
+    queryKey: ['auth-status'],
+    queryFn: () => api<AuthStatus>('/auth/status'),
+    retry: false,
+    staleTime: 30_000,
+  })
+
+export const useAdminUsers = (enabled: boolean) =>
+  useQuery({
+    queryKey: ['admin-users'],
+    queryFn: () => api<{ items: AdminUser[] }>('/admin/users'),
+    enabled,
+  })
 export const useOverview = () => useQuery({ queryKey: ['overview'], queryFn: () => api<Overview>('/overview') })
 
 export interface ContactsQuery {
@@ -147,6 +167,24 @@ export const useVehicles = (query: { q?: string; status?: string } = {}) =>
 export const useAppointments = () => useQuery({ queryKey: ['appointments'], queryFn: () => api<{ items: Appointment[] }>('/appointments') })
 
 export const useAutomations = () => useQuery({ queryKey: ['automations'], queryFn: () => api<{ items: Automation[] }>('/automations') })
+
+// AI receptionist
+
+export const useAiSetup = () => useQuery({ queryKey: ['ai-setup'], queryFn: () => api<AiSetup>('/ai/agent') })
+
+export const useAiSessions = () =>
+  useQuery({
+    queryKey: ['ai-sessions'],
+    queryFn: () => api<{ items: AiSession[]; status: boolean }>('/ai/sessions'),
+    placeholderData: (previous) => previous,
+  })
+
+export const useAiSession = (id: string | null) =>
+  useQuery({
+    queryKey: ['ai-session', id],
+    queryFn: () => api<{ session: AiSession; messages: AiMessage[]; agent: AiAgent | null }>(`/ai/sessions/${id}`),
+    enabled: Boolean(id),
+  })
 
 export interface ReviewsResponse {
   items: Review[]

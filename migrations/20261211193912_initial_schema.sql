@@ -1,4 +1,4 @@
--- Initial Pitlane schema: 17 tables, generated from
+-- Initial Pitlane schema: 23 tables, generated from
 -- src/worker/db.ts by scripts/generate-migration.mjs.
 
 create table if not exists public.workspaces (
@@ -238,6 +238,87 @@ create table if not exists public.vendor_jobs (
     updated_at bigint NOT NULL
   );
 create index if not exists vendor_jobs_owner on public.vendor_jobs(owner_sub, status, starts_at);
+create table if not exists public.users (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL DEFAULT '',
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'owner',
+    workspace_name TEXT NOT NULL DEFAULT '',
+    created_at bigint NOT NULL,
+    disabled_at bigint
+  );
+create index if not exists users_email on public.users(email);
+create table if not exists public.sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    created_at bigint NOT NULL,
+    expires_at bigint NOT NULL
+  );
+create index if not exists sessions_user on public.sessions(user_id);
+create table if not exists public.ai_agents (
+    id TEXT PRIMARY KEY,
+    owner_sub TEXT NOT NULL,
+    widget_key TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL DEFAULT 'Receptionist',
+    business_name TEXT NOT NULL DEFAULT '',
+    mode TEXT NOT NULL DEFAULT 'autopilot',
+    active bigint NOT NULL DEFAULT 0,
+    greeting TEXT NOT NULL DEFAULT '',
+    personality TEXT NOT NULL DEFAULT '',
+    goal TEXT NOT NULL DEFAULT '',
+    extra_info TEXT NOT NULL DEFAULT '',
+    hours TEXT NOT NULL DEFAULT '',
+    response_delay_sec bigint NOT NULL DEFAULT 8,
+    max_messages bigint NOT NULL DEFAULT 15,
+    stop_phrases TEXT NOT NULL DEFAULT '[]',
+    handover_phrases TEXT NOT NULL DEFAULT '[]',
+    follow_up_enabled bigint NOT NULL DEFAULT 1,
+    follow_ups TEXT NOT NULL DEFAULT '[]',
+    created_at bigint NOT NULL,
+    updated_at bigint NOT NULL
+  );
+create index if not exists ai_agents_owner on public.ai_agents(owner_sub);
+create table if not exists public.ai_knowledge (
+    id TEXT PRIMARY KEY,
+    owner_sub TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'text',
+    title TEXT NOT NULL,
+    question TEXT,
+    body TEXT NOT NULL,
+    created_at bigint NOT NULL,
+    updated_at bigint NOT NULL
+  );
+create index if not exists ai_knowledge_owner on public.ai_knowledge(owner_sub, created_at);
+create table if not exists public.ai_sessions (
+    id TEXT PRIMARY KEY,
+    owner_sub TEXT NOT NULL,
+    agent_id TEXT NOT NULL,
+    visitor_name TEXT,
+    visitor_phone TEXT,
+    visitor_email TEXT,
+    contact_id TEXT,
+    deal_id TEXT,
+    page_url TEXT,
+    status TEXT NOT NULL DEFAULT 'bot',
+    turns bigint NOT NULL DEFAULT 0,
+    follow_ups_sent bigint NOT NULL DEFAULT 0,
+    last_message TEXT NOT NULL DEFAULT '',
+    last_message_at bigint NOT NULL,
+    last_visitor_at bigint,
+    last_bot_at bigint,
+    created_at bigint NOT NULL
+  );
+create index if not exists ai_sessions_owner on public.ai_sessions(owner_sub, last_message_at DESC);
+create table if not exists public.ai_messages (
+    id TEXT PRIMARY KEY,
+    owner_sub TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+    role TEXT NOT NULL,
+    body TEXT NOT NULL,
+    created_at bigint NOT NULL
+  );
+create index if not exists ai_messages_session on public.ai_messages(owner_sub, session_id, created_at);
 
 alter table public.contacts add column if not exists source text;
 alter table public.contacts add column if not exists interest text;
@@ -262,3 +343,9 @@ alter table public.auction_purchases enable row level security;
 alter table public.vendors enable row level security;
 alter table public.vendor_slots enable row level security;
 alter table public.vendor_jobs enable row level security;
+alter table public.users enable row level security;
+alter table public.sessions enable row level security;
+alter table public.ai_agents enable row level security;
+alter table public.ai_knowledge enable row level security;
+alter table public.ai_sessions enable row level security;
+alter table public.ai_messages enable row level security;

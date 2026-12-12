@@ -1,5 +1,7 @@
 import {
+  Bot,
   Building2,
+  Calculator,
   CalendarClock,
   Car,
   CheckSquare,
@@ -11,6 +13,7 @@ import {
   MessageSquare,
   Search,
   Settings,
+  Shield,
   Star,
   Store,
   Users,
@@ -20,6 +23,7 @@ import {
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 
+import { isCrmOnly, isDealerOnly } from '../../shared/access'
 import { useMe } from '../lib/api'
 import { cx } from '../lib/cx'
 import { CommandPalette } from './CommandPalette'
@@ -55,6 +59,7 @@ const sections = [
   {
     title: 'Growth',
     links: [
+      { to: '/jupiter', label: 'Jupiter', icon: Bot },
       { to: '/automations', label: 'Automations', icon: Zap },
       { to: '/reviews', label: 'Reviews', icon: Star },
     ],
@@ -72,6 +77,11 @@ export function Shell() {
   const [paletteOpen, setPaletteOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
+  const crmOnly = isCrmOnly(me?.user.role)
+  const roleBadge = me?.user.role === 'admin' ? 'ADMIN' : me?.user.role === 'demo' ? 'DEMO' : 'DEALER'
+  const visibleSections = sections
+    .map((section) => ({ ...section, links: section.links.filter((link) => !crmOnly || !isDealerOnly(link.to)) }))
+    .filter((section) => section.links.length > 0)
 
   useEffect(() => setMobileOpen(false), [location.pathname])
 
@@ -99,8 +109,10 @@ export function Shell() {
             <circle cx="16.5" cy="13.5" r="1" />
           </svg>
         </span>
-        <span className="truncate text-[14px] font-semibold tracking-tight">Pitlane</span>
-        <span className="ml-auto rounded-[6px] bg-surface-2 px-1.5 py-0.5 text-[10.5px] font-medium text-muted">DEALER</span>
+        <span className="truncate text-[14px] font-semibold tracking-tight">Pitlane CRM</span>
+        <span className="ml-auto rounded-[6px] bg-surface-2 px-1.5 py-0.5 text-[10.5px] font-medium text-muted">
+          {roleBadge}
+        </span>
       </div>
 
       <button
@@ -114,7 +126,7 @@ export function Shell() {
       </button>
 
       <nav className="scrollbar-thin mt-4 flex flex-1 flex-col gap-4 overflow-y-auto">
-        {sections.map((section) => (
+        {visibleSections.map((section) => (
           <div key={section.title}>
             <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">{section.title}</p>
             <div className="flex flex-col gap-0.5">
@@ -127,9 +139,25 @@ export function Shell() {
             </div>
           </div>
         ))}
+
+        {!crmOnly && (
+          <div>
+            <p className="px-2.5 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">Tools</p>
+            <a href="/calculator" className={linkClass({ isActive: false })}>
+              <Calculator className="size-4" />
+              Value calculator
+            </a>
+          </div>
+        )}
       </nav>
 
       <div className="mt-3 flex flex-col gap-0.5">
+        {me?.user.role === 'admin' && (
+          <NavLink to="/admin" className={linkClass}>
+            <Shield className="size-4" />
+            Admin
+          </NavLink>
+        )}
         <NavLink to="/settings" className={linkClass}>
           <Settings className="size-4" />
           Settings
@@ -156,7 +184,7 @@ export function Shell() {
         <button type="button" aria-label="Open menu" onClick={() => setMobileOpen(true)} className="grid size-9 place-items-center rounded-control">
           <MenuIcon className="size-5" />
         </button>
-        <span className="text-[14px] font-semibold">Pitlane</span>
+        <span className="text-[14px] font-semibold">Pitlane CRM</span>
         <button type="button" aria-label="Search" onClick={() => setPaletteOpen(true)} className="grid size-9 place-items-center rounded-control">
           <Search className="size-5" />
         </button>

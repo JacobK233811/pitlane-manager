@@ -57,6 +57,8 @@ const clock = (ts: number) => new Date(ts).toLocaleTimeString('en-US', { hour: '
 export function Overview() {
   const { data, isLoading } = useOverview()
   const { data: me } = useMe()
+  // The admin runs the platform, not a lot: use CRM words, not lot words.
+  const crmOnly = me?.user.role === 'admin'
   const toggle = useApiMutation(
     (input: { id: string; done: boolean }) => api(`/tasks/${input.id}`, { method: 'PATCH', json: { done: input.done } }),
     ['overview', 'tasks'],
@@ -83,7 +85,7 @@ export function Overview() {
           label: 'Sold this month',
           value: money(data.kpis.soldThisMonth),
           delta: data.kpis.soldLastMonth ? (data.kpis.soldThisMonth - data.kpis.soldLastMonth) / data.kpis.soldLastMonth : null,
-          hint: `${data.kpis.soldUnits} vehicles delivered`,
+          hint: crmOnly ? `${data.kpis.soldUnits} deals closed` : `${data.kpis.soldUnits} vehicles delivered`,
         },
         {
           label: 'Speed to lead',
@@ -95,7 +97,7 @@ export function Overview() {
 
   return (
     <div className="mx-auto max-w-[1200px] p-5 sm:p-8">
-      <PageHeader title={`${greeting}${first ? `, ${first}` : ''}`} subtitle="Here is the lot today." />
+      <PageHeader title={`${greeting}${first ? `, ${first}` : ''}`} subtitle={crmOnly ? 'Your desk for today.' : 'Here is the lot today.'} />
 
       <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {isLoading
@@ -163,7 +165,7 @@ export function Overview() {
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
         <Card className="p-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-[14px] font-semibold">Today at the store</h2>
+            <h2 className="text-[14px] font-semibold">{crmOnly ? 'Today' : 'Today at the store'}</h2>
             <Link to="/appointments" className="text-[12.5px] text-muted hover:text-fg">
               Schedule
             </Link>

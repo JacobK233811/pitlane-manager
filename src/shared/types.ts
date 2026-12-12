@@ -1,5 +1,9 @@
 // Types shared by the Worker (src/worker) and the app (src/app).
 
+import type { AuthMode, UserRole } from './auth'
+
+export type { AuthMode, UserRole }
+
 export type ContactStatus = 'lead' | 'active' | 'customer' | 'churned'
 export const CONTACT_STATUSES: ContactStatus[] = ['lead', 'active', 'customer', 'churned']
 
@@ -353,10 +357,107 @@ export interface AuctionPurchase {
   updatedAt: number
 }
 
+// AI receptionist: the agent that answers the website chat, its knowledge base
+// and the conversations it holds.
+
+export type AiMode = 'autopilot' | 'suggestive' | 'off'
+export const AI_MODES: { key: AiMode; label: string; blurb: string }[] = [
+  { key: 'autopilot', label: 'Autopilot', blurb: 'The agent replies on its own.' },
+  { key: 'suggestive', label: 'Suggestive', blurb: 'The agent drafts a reply that a person sends.' },
+  { key: 'off', label: 'Off', blurb: 'The agent stays quiet.' },
+]
+
+export type AiSessionStatus = 'bot' | 'needs_human' | 'human' | 'closed'
+export const AI_SESSION_STATUSES: { key: AiSessionStatus; label: string }[] = [
+  { key: 'bot', label: 'Agent' },
+  { key: 'needs_human', label: 'Needs a person' },
+  { key: 'human', label: 'Person handling' },
+  { key: 'closed', label: 'Closed' },
+]
+
+export type AiRole = 'visitor' | 'bot' | 'human' | 'system'
+
+/** One scheduled nudge. An empty body lets the agent write the words. */
+export interface AiFollowUp {
+  delayMinutes: number
+  body: string
+}
+
+export interface AiAgent {
+  id: string
+  name: string
+  businessName: string
+  mode: AiMode
+  active: boolean
+  greeting: string
+  personality: string
+  goal: string
+  extraInfo: string
+  hours: string
+  responseDelaySec: number
+  maxMessages: number
+  stopPhrases: string[]
+  handoverPhrases: string[]
+  followUpEnabled: boolean
+  followUps: AiFollowUp[]
+  widgetKey: string
+  createdAt: number
+  updatedAt: number
+}
+
+export type AiKnowledgeKind = 'text' | 'faq'
+
+export interface AiKnowledge {
+  id: string
+  kind: AiKnowledgeKind
+  title: string
+  question: string | null
+  body: string
+  createdAt: number
+  updatedAt: number
+}
+
+export interface AiSession {
+  id: string
+  visitorName: string | null
+  visitorPhone: string | null
+  visitorEmail: string | null
+  contactId: string | null
+  dealId: string | null
+  pageUrl: string | null
+  status: AiSessionStatus
+  turns: number
+  lastMessage: string
+  lastMessageAt: number
+  createdAt: number
+}
+
+export interface AiMessage {
+  id: string
+  sessionId: string
+  role: AiRole
+  body: string
+  createdAt: number
+}
+
+export interface AiStats {
+  sessions: number
+  turns: number
+  leads: number
+  handovers: number
+  today: number
+}
+
+export interface AiSetup {
+  agent: AiAgent | null
+  knowledge: AiKnowledge[]
+  stats: AiStats
+}
+
 export interface Me {
-  user: { sub: string; name?: string; email?: string; picture?: string }
+  user: { sub: string; name?: string; email?: string; picture?: string; role: UserRole }
   workspace: { name: string; seededAt: number | null }
-  capabilities: { database: boolean; files: boolean; auth: 'freebuff' | 'development' }
+  capabilities: { database: boolean; files: boolean; auth: AuthMode }
 }
 
 export interface Overview {

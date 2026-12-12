@@ -1,4 +1,4 @@
-# Pitlane
+# Pitlane CRM
 
 The operating desk for independent car dealers: leads, inventory, auction buys
 and the vendors who get lot work done, in one place.
@@ -10,9 +10,15 @@ desk: the conversations, the cars, the money and the people who do the work.
 
 **Live demo:** <https://preview-ohvl--pitlane.amplify.app>
 
-The demo has no sign-in. Each browser gets its own private workspace, seeded
-with a sample dealership, so you can click through real data without touching
-anyone else's. Settings can reset the sample data or clear it.
+Three ways in:
+
+- **Admin** — the operator account. It creates and disables customer accounts,
+  changes roles and resets the demo. Only an admin sees the Admin page.
+- **Demo** — `demo@pitlane.app` / `demo1234`, or one click on the sign-in page.
+  A shared workspace seeded with a sample dealership. Anyone with the link can
+  open it, and an admin can reset the data.
+- **Customer** — self-service sign-up. A new customer gets an empty workspace of
+  their own and can load sample data from Settings.
 
 ## What is in it
 
@@ -31,6 +37,12 @@ anyone else's. Settings can reset the sample data or clear it.
   by day.
 - **Automations** — speed-to-lead, reminders, no-show recovery, review
   requests and service reminders, with a visual step flow.
+- **AI receptionist (Jupiter)** — Jupiter is the agent on the website chat. It
+  answers from your own facts, captures the lead, books the appointment request,
+  hands the chat to a person and follows up when the visitor goes quiet. One
+  embed script puts it on any site. A public missed call calculator at
+  `/calculator` shows a dealer what the calls it does not answer cost, and
+  sends the numbers back as a lead. See `docs/ghl-gap.md`.
 - **Reviews** — Google, Facebook and Yelp reputation, reply tools and review
   requests.
 - **Marketplace** — independent vendors (tires and rims, headlight repair, body
@@ -60,11 +72,15 @@ browser
 - **Credentials without a database URL.** `@aws-amplifygen3/db-js` asks the
   branch for short-lived Postgres credentials, so no password sits in an
   environment variable.
-- **A private workspace per browser.** With no sign-in, the Astro page gives
-  each visitor a random workspace id in an HMAC-signed, `httpOnly` cookie. The
-  API route verifies the signature, drops any incoming `x-pitlane-ws` header and
-  sets its own, so a caller cannot name someone else's workspace. The signing
-  secret is an Amplify environment variable, not a value in the repo.
+- **Email and password login.** `POST /api/auth/setup` creates the first admin,
+  `/login`, `/signup` and `/demo` create a session, and `/logout` removes it. A
+  session is a random 32-byte token in an `httpOnly`, `SameSite=Lax` cookie; the
+  database stores only its SHA-256 hash, so a database leak cannot be replayed.
+  Passwords use PBKDF2-SHA-256 with 100,000 iterations and a per-user salt. The
+  session names the workspace, so a caller can never ask for someone else's.
+- **Roles.** `admin` sees the Admin page, `owner` is a customer workspace and
+  `demo` is the shared test login. The admin routes check the role on the server,
+  not just in the sidebar.
 - **Schema is a migration.** `migrations/` holds the tables, generated from the
   list in `src/worker/db.ts` by `scripts/generate-migration.mjs` and applied by
   `aws amplifygen3 deploy`. `bun run check:schema` fails when the two differ, so
@@ -100,9 +116,21 @@ reads from the drive root and hits `C:\\swapfile.sys`. The Linux build in
 Amplify is the one that ships; run the same commands from Linux or WSL if you
 need the bundle locally.
 
-The SSR paths need `PITLANE_SECRET` (16 or more characters). There is no
-default: without it the page fails with a clear message instead of signing
-cookies with a value from the repo.
+The first request to a fresh database creates the demo login. Open
+<http://127.0.0.1:5173> and the setup form creates the first admin, because the
+host is localhost. On a public host the setup form needs `PITLANE_SETUP_TOKEN`.
+
+| Variable | What it does |
+| --- | --- |
+| `PITLANE_ADMIN_EMAIL`, `PITLANE_ADMIN_PASSWORD` | Creates the first admin without the setup form. |
+| `PITLANE_SETUP_TOKEN` | The value the setup form must show on a public host. |
+| `PITLANE_SIGNUPS=closed` | Stops new customer sign-ups. |
+| `DEMO_LOGIN=off` | Removes the demo login. |
+| `AUTH_MODE=freebuff` | Switches to Sign in with Freebuff on Freebuff Sites. |
+| `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | Jupiter's model. Any OpenAI-compatible endpoint. Without a key it answers from the knowledge base. |
+
+Keep the login in front of every host. `/api/*` answers `401` without a session,
+and every query is scoped by the session's user id.
 
 `amplify.jsonc` holds the app name, the build commands and the backend switch.
 `amplify.local.json` and `.secrets/` are local-only and ignored by git.
@@ -118,11 +146,11 @@ one capacity unit, not a bigger server.
 ## Where things are
 
 - `src/worker/` is the Hono API. `db.ts` owns the schema and the sample-data
-  hooks, `seed.ts` the dealership sample, `auth.ts` the Freebuff integration
-  and the demo workspace user, `pg.ts` the Postgres driver, `routes/*` the
-  endpoints, with `dealer.ts` holding inbox, inventory, appointments,
-  automations and reviews, `marketplace.ts` the vendor network and work orders,
-  and `auctions.ts` the purchases and their loans.
+  hooks, `seed.ts` the dealership sample, `auth.ts` the sessions, roles and
+  first-run setup, `pg.ts` the Postgres driver, `routes/*` the endpoints, with
+  `auth.ts` and `admin.ts` holding login and the operator console, `dealer.ts`
+  the inbox, inventory, appointments, automations and reviews, `marketplace.ts`
+  the vendor network and work orders, and `auctions.ts` the purchases and loans.
 - `src/app/` is the React app. `components/ui.tsx` holds the primitives
   (buttons, inputs, dialogs, drawer, menus, toasts); `pages/*` the screens;
   `lib/api.ts` the data hooks (TanStack Query).
@@ -139,14 +167,46 @@ one capacity unit, not a bigger server.
 
 The same code still deploys to Freebuff Sites with Sign in with Freebuff, D1
 for data and R2 for files (`bun run build`, then `sites_deploy` with
-`deploy.json`). That path keeps the original per-user scoping and file uploads;
-the Amplify path trades sign-in for a private workspace per browser so the demo
-opens with no account.
+`deploy.json`). That path keeps per-user scoping and file uploads.
+
+## Host it yourself
+
+1. Deploy the Amplify path (`bun run build:astro`, then `aws amplifygen3 deploy`),
+   or build for Freebuff Sites. Both give you a Postgres or D1 database and the
+   same login.
+2. Set `PITLANE_SETUP_TOKEN` to a long random value, then open the site. The setup
+   form creates the admin account. Alternatively set `PITLANE_ADMIN_EMAIL` and
+   `PITLANE_ADMIN_PASSWORD` before the first request.
+3. Sign in as the admin and open **Admin**. Create customer accounts, or leave
+   sign-ups open and share the sign-in page.
+4. Give the demo link to anyone who should see the product: the demo login is on
+   the sign-in page and needs no setup.
+
+Nothing on the site is public without a session: the Astro page only ships the
+app shell, and every read and write goes through `/api/*`, which checks the
+session cookie.
 
 ## Security notes
 
-Every `/api/*` route needs a workspace. Requests without a valid signed cookie
-get `401`, and every query is scoped by `owner_sub`. Mutations must be
-same-origin. Files are addressed by database row, never by storage key, so one
-workspace cannot read another's. Personalised responses are
-`Cache-Control: private, no-store`.
+Every `/api/*` route except `/api/auth/*` needs a session. Requests without one
+get `401`, and every query is scoped by the session's user id. Mutations must be
+same-origin, and the auth forms check the browser's `Origin` too, so another
+site cannot create a session for you.
+
+- Passwords are PBKDF2-SHA-256 with 100,000 iterations and a 16-byte salt. The
+  plain password is never stored or logged.
+- Session tokens are 32 random bytes. The database keeps only their SHA-256
+  hash, so a copy of the database cannot be used to sign in.
+- Eight wrong passwords for one email and address in ten minutes are refused
+  with `429`.
+- A disabled account is refused even with a valid session, and a password reset
+  deletes every session for that user.
+- Only `role = admin` reaches `/api/admin/*`; the page hides the link, but the
+  check is on the server.
+- The last admin cannot be deleted, disabled or demoted.
+- Files are addressed by database row, never by storage key, so one workspace
+  cannot read another's. Personalised responses are
+  `Cache-Control: private, no-store`.
+
+The demo login is shared by design. Anyone with the link can change its data,
+and an admin can restore it with one button.

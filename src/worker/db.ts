@@ -252,6 +252,91 @@ const SCHEMA = [
     updated_at INTEGER NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS vendor_jobs_owner ON vendor_jobs(owner_sub, status, starts_at)`,
+  // Accounts. A user owns exactly one workspace, keyed by the user id. The
+  // password hash is self-describing (see src/shared/password.ts).
+  `CREATE TABLE IF NOT EXISTS users (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL DEFAULT '',
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'owner',
+    workspace_name TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    disabled_at INTEGER
+  )`,
+  `CREATE INDEX IF NOT EXISTS users_email ON users(email)`,
+  `CREATE TABLE IF NOT EXISTS sessions (
+    token_hash TEXT PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    expires_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id)`,
+  // AI receptionist: one agent per workspace, the facts it answers from, and
+  // the website conversations it holds.
+  `CREATE TABLE IF NOT EXISTS ai_agents (
+    id TEXT PRIMARY KEY,
+    owner_sub TEXT NOT NULL,
+    widget_key TEXT NOT NULL UNIQUE,
+    name TEXT NOT NULL DEFAULT 'Receptionist',
+    business_name TEXT NOT NULL DEFAULT '',
+    mode TEXT NOT NULL DEFAULT 'autopilot',
+    active INTEGER NOT NULL DEFAULT 0,
+    greeting TEXT NOT NULL DEFAULT '',
+    personality TEXT NOT NULL DEFAULT '',
+    goal TEXT NOT NULL DEFAULT '',
+    extra_info TEXT NOT NULL DEFAULT '',
+    hours TEXT NOT NULL DEFAULT '',
+    response_delay_sec INTEGER NOT NULL DEFAULT 8,
+    max_messages INTEGER NOT NULL DEFAULT 15,
+    stop_phrases TEXT NOT NULL DEFAULT '[]',
+    handover_phrases TEXT NOT NULL DEFAULT '[]',
+    follow_up_enabled INTEGER NOT NULL DEFAULT 1,
+    follow_ups TEXT NOT NULL DEFAULT '[]',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS ai_agents_owner ON ai_agents(owner_sub)`,
+  `CREATE TABLE IF NOT EXISTS ai_knowledge (
+    id TEXT PRIMARY KEY,
+    owner_sub TEXT NOT NULL,
+    kind TEXT NOT NULL DEFAULT 'text',
+    title TEXT NOT NULL,
+    question TEXT,
+    body TEXT NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS ai_knowledge_owner ON ai_knowledge(owner_sub, created_at)`,
+  `CREATE TABLE IF NOT EXISTS ai_sessions (
+    id TEXT PRIMARY KEY,
+    owner_sub TEXT NOT NULL,
+    agent_id TEXT NOT NULL,
+    visitor_name TEXT,
+    visitor_phone TEXT,
+    visitor_email TEXT,
+    contact_id TEXT,
+    deal_id TEXT,
+    page_url TEXT,
+    status TEXT NOT NULL DEFAULT 'bot',
+    turns INTEGER NOT NULL DEFAULT 0,
+    follow_ups_sent INTEGER NOT NULL DEFAULT 0,
+    last_message TEXT NOT NULL DEFAULT '',
+    last_message_at INTEGER NOT NULL,
+    last_visitor_at INTEGER,
+    last_bot_at INTEGER,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS ai_sessions_owner ON ai_sessions(owner_sub, last_message_at DESC)`,
+  `CREATE TABLE IF NOT EXISTS ai_messages (
+    id TEXT PRIMARY KEY,
+    owner_sub TEXT NOT NULL,
+    session_id TEXT NOT NULL,
+    role TEXT NOT NULL,
+    body TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS ai_messages_session ON ai_messages(owner_sub, session_id, created_at)`,
 ]
 
 // Columns and data fixes for workspaces created by an earlier version. Each one
@@ -699,6 +784,96 @@ export const VENDOR_JOB_SELECT = `
   FROM vendor_jobs j
   LEFT JOIN vendors v ON v.id = j.vendor_id AND v.owner_sub = j.owner_sub
   LEFT JOIN vehicles veh ON veh.id = j.vehicle_id AND veh.owner_sub = j.owner_sub`
+
+export function mapAiAgent(r: Row) {
+  const list = (value: unknown): string[] => {
+    try {
+      const parsed = JSON.parse((value as string) || '[]')
+      return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+    } catch {
+      return []
+    }
+  }
+  let followUps: { delayMinutes: number; body: string }[] = []
+  try {
+    const parsed = JSON.parse((r.follow_ups as string) || '[]')
+    if (Array.isArray(parsed)) {
+      followUps = parsed
+        .filter((item) => item && typeof item === 'object')
+        .map((item: { delayMinutes?: unknown; body?: unknown }) => ({
+          delayMinutes: Math.max(1, Number(item.delayMinutes) || 60),
+          body: typeof item.body === 'string' ? item.body.slice(0, 600) : '',
+        }))
+        .slice(0, 5)
+    }
+  } catch {
+    followUps = []
+  }
+  return {
+    id: r.id as string,
+    name: (r.name as string) || 'Receptionist',
+    businessName: (r.business_name as string) ?? '',
+    mode: (r.mode as 'autopilot' | 'suggestive' | 'off') ?? 'autopilot',
+    active: Number(r.active ?? 0) === 1,
+    greeting: (r.greeting as string) ?? '',
+    personality: (r.personality as string) ?? '',
+    goal: (r.goal as string) ?? '',
+    extraInfo: (r.extra_info as string) ?? '',
+    hours: (r.hours as string) ?? '',
+    responseDelaySec: Number(r.response_delay_sec ?? 8),
+    maxMessages: Number(r.max_messages ?? 15),
+    stopPhrases: list(r.stop_phrases),
+    handoverPhrases: list(r.handover_phrases),
+    followUpEnabled: Number(r.follow_up_enabled ?? 1) === 1,
+    followUps,
+    widgetKey: r.widget_key as string,
+    createdAt: Number(r.created_at),
+    updatedAt: Number(r.updated_at),
+  }
+}
+
+export function mapAiKnowledge(r: Row) {
+  return {
+    id: r.id as string,
+    kind: (r.kind as 'text' | 'faq') ?? 'text',
+    title: r.title as string,
+    question: (r.question as string | null) ?? null,
+    body: r.body as string,
+    createdAt: Number(r.created_at),
+    updatedAt: Number(r.updated_at),
+  }
+}
+
+export function mapAiSession(r: Row) {
+  return {
+    id: r.id as string,
+    visitorName: (r.visitor_name as string | null) ?? null,
+    visitorPhone: (r.visitor_phone as string | null) ?? null,
+    visitorEmail: (r.visitor_email as string | null) ?? null,
+    contactId: (r.contact_id as string | null) ?? null,
+    dealId: (r.deal_id as string | null) ?? null,
+    pageUrl: (r.page_url as string | null) ?? null,
+    status: (r.status as 'bot' | 'needs_human' | 'human' | 'closed') ?? 'bot',
+    turns: Number(r.turns ?? 0),
+    lastMessage: (r.last_message as string) ?? '',
+    lastMessageAt: Number(r.last_message_at),
+    createdAt: Number(r.created_at),
+  }
+}
+
+export function mapAiMessage(r: Row) {
+  return {
+    id: r.id as string,
+    sessionId: r.session_id as string,
+    role: (r.role as 'visitor' | 'bot' | 'human' | 'system') ?? 'bot',
+    body: r.body as string,
+    createdAt: Number(r.created_at),
+  }
+}
+
+export const AI_SESSION_SELECT = `
+  SELECT s.*, (SELECT body FROM ai_messages m WHERE m.owner_sub = s.owner_sub AND m.session_id = s.id ORDER BY m.created_at DESC LIMIT 1) AS last_message
+  FROM ai_sessions s`
 
 export const REVIEW_SELECT = `
   SELECT rv.*,

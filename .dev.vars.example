@@ -1,7 +1,30 @@
-# Copy to .dev.vars for local development with real Sign in with Freebuff.
-# Get these from `sites_enable_auth` (development variables) or
-# `npx @freebuff/auth register --environment development ...`.
-# Without them the app runs with a local development user on localhost only.
+# Copy to .dev.vars for local development.
+
+# The built-in email and password login is the default. AUTH_MODE=freebuff
+# switches to Sign in with Freebuff, which also needs the two values below.
+AUTH_MODE=password
+
+# The first admin. Created once on the first request when no admin exists.
+# Leave both empty and use the setup form instead.
+PITLANE_ADMIN_EMAIL=
+PITLANE_ADMIN_PASSWORD=
+
+# Needed by the setup form on a public host. Localhost works without it.
+PITLANE_SETUP_TOKEN=
+
+# Set to closed to stop new customer sign-ups, or delete the line to allow them.
+PITLANE_SIGNUPS=open
+
+# Set to off to remove the shared demo login.
+DEMO_LOGIN=on
+
+# The AI receptionist talks to any OpenAI-compatible endpoint. Leave the key
+# empty and the agent answers from the knowledge base alone.
+AI_API_KEY=
+AI_BASE_URL=https://api.openai.com/v1
+AI_MODEL=gpt-4o-mini
+
+# Sign in with Freebuff (optional; unused while AUTH_MODE=password).
 FREEBUFF_CLIENT_ID=
 FREEBUFF_ISSUER=https://freebuff.com/oidc
 APP_ORIGIN=http://localhost:5173

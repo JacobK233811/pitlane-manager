@@ -304,7 +304,7 @@ function ListView({ deals, onOpen }: { deals: Deal[]; onOpen: (id: string) => vo
             ))}
           </tbody>
         </table>
-        {deals.length === 0 && <EmptyState icon={<Handshake />} title="No deals yet" description="Deals move from new lead to sold as buyers walk the lot." />}
+        {deals.length === 0 && <EmptyState icon={<Handshake />} title="No deals yet" description="Deals move from new lead to sold as your team works them." />}
       </div>
     </div>
   )

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type FormEvent } from 'react'
 
 import { Avatar, Badge, Button, ConfirmDialog, Field, Input, PageHeader, useToast } from '../components/ui'
 import { api, useApiMutation, useMe } from '../lib/api'
@@ -8,6 +8,32 @@ export function Settings() {
   const toast = useToast()
   const [name, setName] = useState<string | null>(null)
   const [confirm, setConfirm] = useState<'reset' | 'clear' | null>(null)
+  const [signingOut, setSigningOut] = useState(false)
+  const [passwords, setPasswords] = useState({ current: '', next: '' })
+  const [changing, setChanging] = useState(false)
+
+  async function changePassword(e: FormEvent) {
+    e.preventDefault()
+    setChanging(true)
+    try {
+      await api('/auth/password', { method: 'POST', json: { current: passwords.current, password: passwords.next } })
+      setPasswords({ current: '', next: '' })
+      toast('Password changed. Other sessions are signed out.')
+    } catch (error) {
+      toast(error instanceof Error ? error.message : 'Could not change the password.', 'danger')
+    } finally {
+      setChanging(false)
+    }
+  }
+
+  async function signOut() {
+    setSigningOut(true)
+    try {
+      await api('/auth/logout', { method: 'POST' })
+    } finally {
+      window.location.assign('/')
+    }
+  }
 
   const rename = useApiMutation((value: string) => api('/workspace', { method: 'PATCH', json: { name: value } }), ['me'], {
     onSuccess: () => toast('Workspace renamed'),
@@ -40,21 +66,65 @@ export function Settings() {
             <p className="truncate text-[15px] font-medium">{me.user.name ?? 'Signed in'}</p>
             {me.user.email && <p className="truncate text-[13px] text-muted">{me.user.email}</p>}
           </div>
-          {me.capabilities.auth === 'freebuff' ? (
-            <form method="post" action="/auth/freebuff/signout">
-              <input type="hidden" name="returnTo" value="/" />
-              <Button type="submit">Sign out</Button>
-            </form>
-          ) : (
-            <Badge tone="neutral">Demo workspace</Badge>
-          )}
+          <div className="flex items-center gap-2">
+            <Badge tone={me.user.role === 'admin' ? 'accent' : me.user.role === 'demo' ? 'neutral' : 'info'}>
+              {me.user.role === 'admin' ? 'Admin' : me.user.role === 'demo' ? 'Demo' : 'Dealer'}
+            </Badge>
+            {me.capabilities.auth === 'freebuff' ? (
+              <form method="post" action="/auth/freebuff/signout">
+                <input type="hidden" name="returnTo" value="/" />
+                <Button type="submit">Sign out</Button>
+              </form>
+            ) : (
+              <Button onClick={signOut} loading={signingOut}>
+                Sign out
+              </Button>
+            )}
+          </div>
         </div>
-        {me.capabilities.auth === 'development' && (
+        {me.user.role === 'demo' && (
           <p className="mt-2 text-[12.5px] text-faint">
-            This workspace is private to your browser. It starts with sample data, and nothing here is shared with other visitors.
+            This is the shared demo workspace. Everyone who opens the demo sees the same data, and an admin can reset it.
+          </p>
+        )}
+        {me.user.role === 'admin' && (
+          <p className="mt-2 text-[12.5px] text-faint">
+            You can create customer accounts, change roles and reset the demo from the Admin page.
           </p>
         )}
       </section>
+
+      {me.capabilities.auth === 'password' && (
+        <section className="mt-8">
+          <h2 className="text-[14px] font-semibold">Password</h2>
+          <form onSubmit={changePassword} className="mt-3 grid gap-3 sm:grid-cols-2">
+            <Field label="Current password">
+              <Input
+                type="password"
+                value={passwords.current}
+                onChange={(e) => setPasswords({ ...passwords, current: e.target.value })}
+                autoComplete="current-password"
+                required
+              />
+            </Field>
+            <Field label="New password" hint="At least 8 characters. Other sessions are signed out.">
+              <Input
+                type="password"
+                value={passwords.next}
+                onChange={(e) => setPasswords({ ...passwords, next: e.target.value })}
+                autoComplete="new-password"
+                minLength={8}
+                required
+              />
+            </Field>
+            <div className="sm:col-span-2">
+              <Button type="submit" variant="primary" loading={changing} disabled={!passwords.current || passwords.next.length < 8}>
+                Change password
+              </Button>
+            </div>
+          </form>
+        </section>
+      )}
 
       <section className="mt-8">
         <h2 className="text-[14px] font-semibold">Workspace</h2>
@@ -80,7 +150,7 @@ export function Settings() {
           {[
             ['Database', me.capabilities.database, 'PostgreSQL on AWS Amplify'],
             ['File storage', me.capabilities.files, 'Not part of this preview'],
-            ['Private workspace', me.capabilities.auth === 'development', 'Signed browser cookie'],
+            ['Sign-in', true, me.capabilities.auth === 'freebuff' ? 'Sign in with Freebuff' : 'Email and password'],
           ].map(([label, ok, detail]) => (
             <li key={label as string} className="flex h-13 items-center gap-3 px-4">
               <span className="min-w-0 flex-1">
@@ -101,7 +171,7 @@ export function Settings() {
           <div className="flex items-center gap-3 p-4">
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-medium">Restore sample data</span>
-              <span className="block text-[12.5px] text-muted">Replaces everything with the starter inventory, leads, deals and messages.</span>
+              <span className="block text-[12.5px] text-muted">Replaces everything with the starter leads, deals, tasks and messages.</span>
             </span>
             <Button onClick={() => setConfirm('reset')}>Restore</Button>
           </div>

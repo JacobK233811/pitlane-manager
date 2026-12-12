@@ -36,12 +36,12 @@ workspace.get('/me', async (c) => {
   const db = c.get('db')
   const ws = await ensureWorkspace(db, user.sub, `${user.name?.split(' ')[0] ?? 'Your'}'s dealership`)
   const body: Me = {
-    user: { sub: user.sub, name: user.name, email: user.email, picture: user.picture },
+    user: { sub: user.sub, name: user.name, email: user.email, picture: user.picture, role: user.role },
     workspace: { name: ws.name, seededAt: ws.seeded_at },
     capabilities: {
       database: true,
       files: Boolean(c.env.FILES),
-      auth: authMode(c.env, c.req.raw) === 'freebuff' ? 'freebuff' : 'development',
+      auth: authMode(c.env),
     },
   }
   return privateJson(c, body)
