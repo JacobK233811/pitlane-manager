@@ -77,7 +77,7 @@ function waitLabel(minutes: number): string {
   return `${Math.round(minutes / 1440)} days`
 }
 
-export function AiReceptionist() {
+export function Jupiter() {
   const { data, isLoading } = useAiSetup()
   const [tab, setTab] = useState<Tab>('setup')
   const agent = data?.agent ?? null

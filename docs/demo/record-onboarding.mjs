@@ -237,6 +237,8 @@ async function launch() {
 }
 
 async function run() {
+  // Do not show a frame from an earlier failed run in this run's error.
+  rmSync(failureShot, { force: true })
   await removeTestAccount()
   mkdirSync(rawDir, { recursive: true })
 
@@ -326,6 +328,9 @@ async function run() {
       if (el) el.textContent = 'Pitlane CRM — one desk for the whole store'
     })
     await wait(3000)
+    // Fade the caption so the video ends on the clean dashboard.
+    await page.evaluate(() => document.getElementById('__demo_caption')?.classList.remove('on'))
+    await wait(1200)
     ok = true
   } catch (error) {
     await page.screenshot({ path: failureShot }).catch(() => {})

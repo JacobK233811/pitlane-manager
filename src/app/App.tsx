@@ -7,7 +7,7 @@ import { Spinner, ToastProvider } from './components/ui'
 import { DEALER_ONLY_PATHS } from '../shared/access'
 import { ApiError, useAuthStatus, useMe } from './lib/api'
 import { Admin } from './pages/Admin'
-import { AiReceptionist } from './pages/AiReceptionist'
+import { Jupiter } from './pages/Jupiter'
 import { Appointments } from './pages/Appointments'
 import { AuctionBuys } from './pages/AuctionBuys'
 import { Automations } from './pages/Automations'
@@ -83,7 +83,7 @@ function Gate() {
         <Route path="companies" element={<Companies />} />
         <Route path="companies/:id" element={<CompanyDetail />} />
         <Route path="automations" element={<Automations />} />
-        <Route path="jupiter" element={<AiReceptionist />} />
+        <Route path="jupiter" element={<Jupiter />} />
         <Route path="ai" element={<Navigate to="/jupiter" replace />} />
         <Route path="reviews" element={<Reviews />} />
         <Route path="admin" element={isAdmin ? <Admin /> : <Navigate to="/" replace />} />

@@ -87,22 +87,22 @@ browser
   a schema edit cannot ship without its migration. Row level security is on with
   no policies or grants, so the public Data API can read nothing; the app
   reaches the data through its own connection.
-- **Sample data on first open.** The first request for a new workspace seeds
-  the sample dealership, so the dashboard, pipeline, auction loans and vendor
-  jobs all have something in them.
+- **Sample data in the demo.** The demo workspace is seeded with the sample
+  dealership, so the dashboard, pipeline, auction loans and vendor jobs all
+  have something in them. A new customer starts empty and can load sample data
+  from Settings.
 
 ## Run it locally
 
 ```sh
 bun install
-bun run dev        # http://127.0.0.1:59160, Vite + Cloudflare with local D1 and R2
+bun run dev        # http://127.0.0.1:5173, Vite + Cloudflare with local D1 and R2
 bun run typecheck
 ```
 
-On localhost without a `FREEBUFF_CLIENT_ID`, the app signs you in as a local
-development user, so everything works before auth is provisioned. A new
-workspace is seeded with sample dealership data; Settings can restore or clear
-it.
+On a new local database, open the site and use the setup form to create the
+first admin. The demo login is seeded with sample dealership data; a new
+customer starts empty. Settings can restore or clear the sample data.
 
 The Amplify build is separate, because it needs the managed Postgres backend:
 
