@@ -274,6 +274,11 @@ export function reminderLabel(hours: number): string {
   return `${days} day${days === 1 ? '' : 's'} before`
 }
 
+/** "24 hours (default)" or the usual lead label, for the Settings control. */
+export function reminderSettingLabel(hours: number): string {
+  return hours === BOOKING_DEFAULTS.reminderHours ? '24 hours (default)' : reminderLabel(hours)
+}
+
 /** "9:00 AM" for a minute count after midnight, used by the settings form. */
 export function minuteLabel(minute: number): string {
   const safe = Math.max(0, Math.min(24 * 60, Math.round(minute)))

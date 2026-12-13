@@ -177,8 +177,9 @@ owner and `GET/POST /api/public/booking/:token` for the public. The app path is
 
 **What the owner does:** creates one link per workspace. Sets whether the page
 takes bookings, the open weekdays, open and close times, slot length, how many
-days ahead to show, how much notice is needed, the reminder lead time, and the
-lot's time zone. Copies or opens the link.
+days ahead to show, how much notice is needed, and the lot's time zone. Copies
+or opens the link. The reminder lead time is set in Settings only; the dialog
+shows the value and does not save it.
 
 **What the system does:** makes a random UUID token. Validates the IANA time
 zone, requires at least one weekday, and requires the closing time to leave
@@ -220,13 +221,15 @@ insert); every booking belongs to the token's workspace.
 
 **Where:** `src/worker/reminders.ts`, the plan and labels in
 `src/shared/booking.ts` (`REMINDER_OPTIONS`, `planReminder`, `reminderLabel`),
-the settings save in `src/worker/routes/booking.ts`, the hooks in
-`src/worker/routes/dealer.ts` and `src/worker/routes/workspace.ts`, and the
-bell in `src/app/pages/Appointments.tsx`.
+the settings save in `src/worker/routes/booking.ts`, the control in
+`src/app/pages/Settings.tsx`, the hooks in `src/worker/routes/dealer.ts` and
+`src/worker/routes/workspace.ts`, and the bell in
+`src/app/pages/Appointments.tsx`.
 
 **What the owner does:** picks No reminder, 2 hours, 1 day or 2 days before in
-the Booking link dialog. Sees `Reminder <day> <time>` on the appointment row.
-Reads the message in the buyer's thread.
+**Settings → Reminders**. The Booking link dialog shows the value read-only and does not save it.
+Sees `Reminder <day> <time>` on the appointment row. Reads the message in the
+buyer's thread.
 
 **What the system does:** queues one row when an appointment is created or
 moved. Due time is `max(now, start - hours)`, so a drive inside the window gets
@@ -249,8 +252,10 @@ Changing the lead time cancels and requeues every future appointment.
 - The row is claimed before the message is inserted. If the database write
   fails after the claim, the row looks sent but the thread has no message.
   There is no retry.
-- The setting is only in the Booking link dialog. A lot that never opens it
-  keeps the 24-hour default.
+- The setting lives in Settings → Reminders. The Booking link dialog only
+  shows it. Before a booking page exists, Settings shows `24 hours (default)`
+  in a disabled control and points to Appointments; saving the booking link
+  creates the page with that default.
 - A drive that moves after its reminder went out gets a second reminder for the
   new time. That is correct for the buyer, but it is two messages.
 - Canceled rows stay in the table. Nothing deletes them, so the table grows
@@ -271,13 +276,16 @@ Endpoints: `PATCH /api/workspace`, `POST /api/workspace/reset`, `DELETE
 /api/admin/users/:id`, `POST /api/admin/users/:id/password`, `POST
 /api/admin/demo/reset`.
 
-**What the owner does:** renames the workspace, changes the password, signs
-out, loads the sample data, or clears the workspace. An admin creates
+**What the owner does:** renames the workspace, changes the password, sets
+the reminder lead time, signs out, loads the sample data, or clears the
+workspace. An admin creates
 accounts, disables or enables them, changes roles, sets a password, deletes an
 account, and resets the shared demo.
 
 **What the system does:** requires a workspace name of 1–60 characters. Load
-sample data clears the CRM rows and seeds the sample dealership. Clear deletes
+sample data clears the CRM rows and seeds the sample dealership, including one
+pending reminder for the test drive two days out at the workspace's lead time
+(none when it is off). Clear deletes
 the CRM rows in `clearWorkspace` (companies, contacts, deals, tasks, activities,
 files, vehicles, appointments, reminders, conversations, messages, reviews,
 automations, auction purchases and vendor work) and sets `seeded_at` to the

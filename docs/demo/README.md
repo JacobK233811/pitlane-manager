@@ -1,11 +1,17 @@
 # Demo videos
 
 Two real runs of the app. Both are 1280x720, have a title card and captions,
-and are built by the scripts in this folder. Do not hand-edit the videos.
+and are built by the scripts in this folder. Do not hand-edit the videos. The
+HUD, title card, cursor and input helpers are in `hud.mjs`; both scripts import
+them.
 
 ## Booking and reminders
 
 `booking-and-reminders.mp4` is **1 minute 37 seconds** (97.1 s, 0.90 MB).
+
+The checked-in video was recorded before the reminder lead time moved to
+Settings. The recorder now sets it on the Settings page; run the recorder again
+to bring the video in step.
 
 What it shows:
 

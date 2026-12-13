@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
 
-import { Avatar, Badge, Button, ConfirmDialog, Field, Input, PageHeader, useToast } from '../components/ui'
-import { api, useApiMutation, useMe } from '../lib/api'
+import { Avatar, Badge, Button, ConfirmDialog, Field, Input, PageHeader, Select, useToast } from '../components/ui'
+import { api, useApiMutation, useBookingPage, useMe } from '../lib/api'
+import { BOOKING_DEFAULTS, REMINDER_OPTIONS, reminderSettingLabel } from '../../shared/booking'
+import type { BookingPage } from '../../shared/types'
 
 // Clear and Load change every data page, including the AI, vendor and auction
 // views and the detail pages that cache one record.
@@ -37,6 +39,10 @@ export function Settings() {
   const [signingOut, setSigningOut] = useState(false)
   const [passwords, setPasswords] = useState({ current: '', next: '' })
   const [changing, setChanging] = useState(false)
+  const { data: bookingData } = useBookingPage()
+  const booking = bookingData?.booking ?? null
+  const [selectedHours, setSelectedHours] = useState<number | null>(null)
+  const reminderHours = selectedHours ?? booking?.reminderHours ?? BOOKING_DEFAULTS.reminderHours
 
   async function changePassword(e: FormEvent) {
     e.preventDefault()
@@ -76,6 +82,16 @@ export function Settings() {
       toast('Workspace cleared')
     },
   })
+  const reminder = useApiMutation<number, { booking: BookingPage }>(
+    (hours) => api<{ booking: BookingPage }>('/booking', { method: 'PUT', json: { ...(booking ?? {}), reminderHours: hours } }),
+    ['booking-page', 'appointments', 'inbox'],
+    {
+      onSuccess: () => {
+        setSelectedHours(null)
+        toast('Reminder saved')
+      },
+    },
+  )
 
   if (!me) return null
   const value = name ?? me.workspace.name
@@ -171,6 +187,41 @@ export function Settings() {
       </section>
 
       <section className="mt-8">
+        <h2 className="text-[14px] font-semibold">Reminders</h2>
+        <div className="mt-3 rounded-card border border-line p-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-[13.5px] font-medium">Reminder before the test drive</p>
+              <p className="mt-0.5 text-[12.5px] text-muted">
+                {booking
+                  ? `${reminderSettingLabel(reminderHours)}. The message waits in Pitlane until then.`
+                  : '24 hours (default). Create the booking link in Appointments to change it.'}
+              </p>
+            </div>
+            {booking ? (
+              <>
+                <Select value={reminderHours} onChange={(event) => setSelectedHours(Number(event.target.value))} className="w-[190px]" aria-label="Reminder before the test drive">
+                  {REMINDER_OPTIONS.map((hours) => (
+                    <option key={hours} value={hours}>
+                      {reminderSettingLabel(hours)}
+                    </option>
+                  ))}
+                </Select>
+                <Button variant="primary" onClick={() => reminder.mutate(reminderHours)} loading={reminder.isPending} disabled={reminderHours === booking.reminderHours}>
+                  Save
+                </Button>
+              </>
+            ) : (
+              <Select value={BOOKING_DEFAULTS.reminderHours} disabled className="w-[190px]" aria-label="Reminder before the test drive">
+                <option value={BOOKING_DEFAULTS.reminderHours}>{reminderSettingLabel(BOOKING_DEFAULTS.reminderHours)}</option>
+              </Select>
+            )}
+          </div>
+          {booking ? <p className="mt-2 text-[12px] text-muted">Future appointments use this. Reminders already waiting move to the new time.</p> : null}
+        </div>
+      </section>
+
+      <section className="mt-8">
         <h2 className="text-[14px] font-semibold">Connections</h2>
         <ul className="mt-3 divide-y divide-line rounded-card border border-line">
           {[
@@ -197,7 +248,7 @@ export function Settings() {
           <div className="flex items-center gap-3 p-4">
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-medium">Load sample data</span>
-              <span className="block text-[12.5px] text-muted">Adds the full sample dealership: 18 leads, 14 cars, companies, deals, appointments, notes, tasks, messages, reviews, vendors, work orders, auction buys and automations. Everything else is replaced. The booking link stays live.</span>
+              <span className="block text-[12.5px] text-muted">Adds the full sample dealership: 18 leads, 14 cars, companies, deals, appointments, a reminder when reminders are on, notes, tasks, messages, reviews, vendors, work orders, auction buys and automations. Everything else is replaced. The booking link stays live.</span>
             </span>
             <Button onClick={() => setConfirm('reset')}>Load</Button>
           </div>
@@ -219,7 +270,7 @@ export function Settings() {
         onConfirm={() => reset.mutate(undefined)}
         loading={reset.isPending}
         title="Load sample data?"
-        description="Everything in the workspace is replaced with the sample data: 18 leads, 14 cars, companies, deals, appointments, notes, tasks, messages, reviews, vendors, work orders, auction buys and automations. The booking link stays live."
+        description="Everything in the workspace is replaced with the sample data: 18 leads, 14 cars, companies, deals, appointments, a reminder when reminders are on, notes, tasks, messages, reviews, vendors, work orders, auction buys and automations. The booking link stays live."
         confirmLabel="Load sample data"
       />
       <ConfirmDialog

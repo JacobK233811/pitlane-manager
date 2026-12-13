@@ -26,12 +26,11 @@ import { cx } from '../lib/cx'
 import {
   BOOKING_DEFAULTS,
   LEAD_OPTIONS,
-  REMINDER_OPTIONS,
   SLOT_OPTIONS,
   TIMEZONE_OPTIONS,
   WEEKDAY_LABELS,
   minuteLabel,
-  reminderLabel,
+  reminderSettingLabel,
   timezoneLabel,
 } from '../../shared/booking'
 import type { Appointment, AppointmentKind, AppointmentStatus, BookingPage } from '../../shared/types'
@@ -470,7 +469,7 @@ function AppointmentForm({ open, onClose, initial }: { open: boolean; onClose: (
           </Field>
         </div>
         <p className="-mt-1 text-[12px] leading-relaxed text-muted">
-          A reminder is queued before the visit when this lead has a phone or email. Set the lead time in Booking link.
+          A reminder is queued before the visit when this lead has a phone or email. Set the lead time in Settings.
         </p>
         <Field label="Status">
           <FieldSelect value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as AppointmentStatus })}>
@@ -567,7 +566,20 @@ function BookingDialog({ open, onClose }: { open: boolean; onClose: () => void }
   }, [open, data?.booking?.token, data?.booking?.updatedAt])
 
   const save = useApiMutation<BookingDraft, { booking: BookingPage }>(
-    (input) => api<{ booking: BookingPage }>('/booking', { method: 'PUT', json: input }),
+    (input) =>
+      api<{ booking: BookingPage }>('/booking', {
+        method: 'PUT',
+        json: {
+          active: input.active,
+          timezone: input.timezone,
+          weekdays: input.weekdays,
+          startMin: input.startMin,
+          endMin: input.endMin,
+          slotMin: input.slotMin,
+          leadMin: input.leadMin,
+          daysAhead: input.daysAhead,
+        },
+      }),
     ['booking-page'],
     {
       onSuccess: (result) => {
@@ -733,15 +745,6 @@ function BookingDialog({ open, onClose }: { open: boolean; onClose: () => void }
                 ))}
               </FieldSelect>
             </Field>
-            <Field label="Reminder before the drive" hint="The message is queued now and lands in the buyer's thread then.">
-              <FieldSelect value={draft.reminderHours} onChange={(event) => update('reminderHours', Number(event.target.value))}>
-                {REMINDER_OPTIONS.map((hours) => (
-                  <option key={hours} value={hours}>
-                    {reminderLabel(hours)}
-                  </option>
-                ))}
-              </FieldSelect>
-            </Field>
             <Field label="Time zone" hint={`Times show as ${timezoneLabel(draft.timezone)}.`}>
               <FieldSelect value={draft.timezone} onChange={(event) => update('timezone', event.target.value)}>
                 {zoneChoices.map((zone) => (
@@ -752,6 +755,14 @@ function BookingDialog({ open, onClose }: { open: boolean; onClose: () => void }
               </FieldSelect>
             </Field>
           </div>
+
+          <p className="rounded-control bg-surface-2/40 px-3 py-2 text-[12.5px] text-muted">
+            Reminder:{' '}
+            <span className="font-medium text-fg">
+              {reminderSettingLabel(draft.reminderHours)}
+            </span>
+            . Change the lead time in Settings.
+          </p>
 
           <p className="text-[12px] leading-relaxed text-muted">
             A booking lands here as scheduled. It also opens a lead, a task to confirm the time, and a reminder queued for
