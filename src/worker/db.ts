@@ -384,6 +384,12 @@ const MIGRATIONS = [
   `ALTER TABLE deals ADD COLUMN vehicle_id TEXT`,
   `ALTER TABLE deals ADD COLUMN trade_in_value INTEGER NOT NULL DEFAULT 0`,
   `ALTER TABLE booking_settings ADD COLUMN reminder_hours INTEGER NOT NULL DEFAULT 24`,
+  `ALTER TABLE workspaces ADD COLUMN reminder_hours INTEGER NOT NULL DEFAULT 24`,
+  // The lead time moved from the booking page to the workspace. Copy a custom
+  // legacy value once, then reset the old column so a later boot cannot undo
+  // a setting the owner changed in Settings.
+  `UPDATE workspaces SET reminder_hours = COALESCE((SELECT bs.reminder_hours FROM booking_settings bs WHERE bs.owner_sub = workspaces.owner_sub AND bs.reminder_hours != 24), reminder_hours)`,
+  `UPDATE booking_settings SET reminder_hours = 24`,
   `ALTER TABLE appointment_reminders ADD COLUMN starts_at INTEGER NOT NULL DEFAULT 0`,
   `UPDATE deals SET stage = 'contacted' WHERE stage = 'qualified'`,
   `UPDATE deals SET stage = 'appointment' WHERE stage = 'proposal'`,

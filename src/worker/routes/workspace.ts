@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 
+import { BOOKING_DEFAULTS, REMINDER_OPTIONS } from '../../shared/booking'
 import { authMode, privateJson } from '../auth'
 import {
   ACTIVITY_SELECT,
@@ -13,14 +14,17 @@ import {
   now,
 } from '../db'
 import type { AppContext } from '../env'
-import { releaseDueReminders } from '../reminders'
+import { cancelOwnerReminders, releaseDueReminders, rescheduleReminders } from '../reminders'
 import { clearWorkspace, seedWorkspace } from '../seed'
 import type { DealStage, Me, Overview } from '../../shared/types'
 
 export const workspace = new Hono<AppContext>()
 
 export async function ensureWorkspace(db: D1Database, owner: string, name: string) {
-  const row = await db.prepare(`SELECT name, seeded_at FROM workspaces WHERE owner_sub = ?`).bind(owner).first<{ name: string; seeded_at: number | null }>()
+  const row = await db
+    .prepare(`SELECT name, seeded_at, reminder_hours FROM workspaces WHERE owner_sub = ?`)
+    .bind(owner)
+    .first<{ name: string; seeded_at: number | null; reminder_hours: number }>()
   if (row && row.seeded_at !== null) return row
   if (!row) {
     await db.prepare(`INSERT INTO workspaces (owner_sub, name, created_at) VALUES (?, ?, ?)`).bind(owner, name, now()).run()
@@ -28,7 +32,11 @@ export async function ensureWorkspace(db: D1Database, owner: string, name: strin
   // A null seeded_at means the demo workspace or a seed that failed part-way.
   // A cleared workspace has a timestamp, so the next open leaves it empty.
   await seedWorkspace(db, owner)
-  return { name: row?.name ?? name, seeded_at: now() }
+  return {
+    name: row?.name ?? name,
+    seeded_at: now(),
+    reminder_hours: Number(row?.reminder_hours ?? BOOKING_DEFAULTS.reminderHours),
+  }
 }
 
 workspace.get('/me', async (c) => {
@@ -37,7 +45,7 @@ workspace.get('/me', async (c) => {
   const ws = await ensureWorkspace(db, user.sub, `${user.name?.split(' ')[0] ?? 'Your'}'s dealership`)
   const body: Me = {
     user: { sub: user.sub, name: user.name, email: user.email, picture: user.picture, role: user.role },
-    workspace: { name: ws.name, seededAt: ws.seeded_at },
+    workspace: { name: ws.name, seededAt: ws.seeded_at, reminderHours: Number(ws.reminder_hours ?? BOOKING_DEFAULTS.reminderHours) },
     capabilities: {
       database: true,
       files: Boolean(c.env.FILES),
@@ -48,11 +56,45 @@ workspace.get('/me', async (c) => {
 })
 
 workspace.patch('/workspace', async (c) => {
-  const { name } = await c.req.json<{ name?: string }>()
-  const clean = name?.trim().slice(0, 60)
-  if (!clean) return c.json({ error: 'Name is required.' }, 400)
-  await c.get('db').prepare(`UPDATE workspaces SET name = ? WHERE owner_sub = ?`).bind(clean, c.get('user').sub).run()
-  return privateJson(c, { ok: true })
+  const body: { name?: unknown; reminderHours?: unknown } = await c.req
+    .json<{ name?: unknown; reminderHours?: unknown }>()
+    .catch(() => ({}))
+  const db = c.get('db')
+  const owner = c.get('user').sub
+  const wantsName = body.name !== undefined
+  const wantsReminder = body.reminderHours !== undefined
+  if (!wantsName && !wantsReminder) return c.json({ error: 'Nothing to save.' }, 400)
+
+  const clean = wantsName ? String(body.name).trim().slice(0, 60) : ''
+  if (wantsName && !clean) return c.json({ error: 'Name is required.' }, 400)
+
+  const hours =
+    typeof body.reminderHours === 'number' && Number.isInteger(body.reminderHours) ? body.reminderHours : Number.NaN
+  if (wantsReminder && !REMINDER_OPTIONS.includes(hours as (typeof REMINDER_OPTIONS)[number])) {
+    return c.json({ error: 'Pick a reminder lead time.' }, 400)
+  }
+
+  const current = await db
+    .prepare(`SELECT reminder_hours FROM workspaces WHERE owner_sub = ?`)
+    .bind(owner)
+    .first<{ reminder_hours: number }>()
+
+  if (wantsName) {
+    await db.prepare(`UPDATE workspaces SET name = ? WHERE owner_sub = ?`).bind(clean, owner).run()
+  }
+  if (wantsReminder) {
+    await db.prepare(`UPDATE workspaces SET reminder_hours = ? WHERE owner_sub = ?`).bind(hours, owner).run()
+    if (Number(current?.reminder_hours ?? BOOKING_DEFAULTS.reminderHours) !== hours) {
+      if (hours === 0) await cancelOwnerReminders(db, owner)
+      else await rescheduleReminders(db, owner)
+    }
+  }
+
+  return privateJson(c, {
+    ok: true,
+    ...(wantsName ? { name: clean } : {}),
+    ...(wantsReminder ? { reminderHours: hours } : {}),
+  })
 })
 
 workspace.post('/workspace/reset', async (c) => {

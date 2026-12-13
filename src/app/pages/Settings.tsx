@@ -1,9 +1,8 @@
 import { useState, type FormEvent } from 'react'
 
 import { Avatar, Badge, Button, ConfirmDialog, Field, Input, PageHeader, Select, useToast } from '../components/ui'
-import { api, useApiMutation, useBookingPage, useMe } from '../lib/api'
+import { api, useApiMutation, useMe } from '../lib/api'
 import { BOOKING_DEFAULTS, REMINDER_OPTIONS, reminderSettingLabel } from '../../shared/booking'
-import type { BookingPage } from '../../shared/types'
 
 // Clear and Load change every data page, including the AI, vendor and auction
 // views and the detail pages that cache one record.
@@ -39,10 +38,9 @@ export function Settings() {
   const [signingOut, setSigningOut] = useState(false)
   const [passwords, setPasswords] = useState({ current: '', next: '' })
   const [changing, setChanging] = useState(false)
-  const { data: bookingData } = useBookingPage()
-  const booking = bookingData?.booking ?? null
   const [selectedHours, setSelectedHours] = useState<number | null>(null)
-  const reminderHours = selectedHours ?? booking?.reminderHours ?? BOOKING_DEFAULTS.reminderHours
+  const savedReminderHours = me?.workspace.reminderHours ?? BOOKING_DEFAULTS.reminderHours
+  const reminderHours = selectedHours ?? savedReminderHours
 
   async function changePassword(e: FormEvent) {
     e.preventDefault()
@@ -82,9 +80,9 @@ export function Settings() {
       toast('Workspace cleared')
     },
   })
-  const reminder = useApiMutation<number, { booking: BookingPage }>(
-    (hours) => api<{ booking: BookingPage }>('/booking', { method: 'PUT', json: { ...(booking ?? {}), reminderHours: hours } }),
-    ['booking-page', 'appointments', 'inbox'],
+  const reminder = useApiMutation<number, { ok: boolean; reminderHours: number }>(
+    (hours) => api('/workspace', { method: 'PATCH', json: { reminderHours: hours } }),
+    ['me', 'booking-page', 'appointments', 'inbox'],
     {
       onSuccess: () => {
         setSelectedHours(null)
@@ -193,31 +191,23 @@ export function Settings() {
             <div className="min-w-0 flex-1">
               <p className="text-[13.5px] font-medium">Reminder before the test drive</p>
               <p className="mt-0.5 text-[12.5px] text-muted">
-                {booking
-                  ? `${reminderSettingLabel(reminderHours)}. The message waits in Pitlane until then.`
-                  : '24 hours (default). Create the booking link in Appointments to change it.'}
+                {reminderHours === 0
+                  ? 'No reminder is queued. You can turn it back on at any time.'
+                  : `${reminderSettingLabel(reminderHours)}. The message waits in Pitlane until then.`}
               </p>
             </div>
-            {booking ? (
-              <>
-                <Select value={reminderHours} onChange={(event) => setSelectedHours(Number(event.target.value))} className="w-[190px]" aria-label="Reminder before the test drive">
-                  {REMINDER_OPTIONS.map((hours) => (
-                    <option key={hours} value={hours}>
-                      {reminderSettingLabel(hours)}
-                    </option>
-                  ))}
-                </Select>
-                <Button variant="primary" onClick={() => reminder.mutate(reminderHours)} loading={reminder.isPending} disabled={reminderHours === booking.reminderHours}>
-                  Save
-                </Button>
-              </>
-            ) : (
-              <Select value={BOOKING_DEFAULTS.reminderHours} disabled className="w-[190px]" aria-label="Reminder before the test drive">
-                <option value={BOOKING_DEFAULTS.reminderHours}>{reminderSettingLabel(BOOKING_DEFAULTS.reminderHours)}</option>
-              </Select>
-            )}
+            <Select value={reminderHours} onChange={(event) => setSelectedHours(Number(event.target.value))} className="w-[190px]" aria-label="Reminder before the test drive">
+              {REMINDER_OPTIONS.map((hours) => (
+                <option key={hours} value={hours}>
+                  {reminderSettingLabel(hours)}
+                </option>
+              ))}
+            </Select>
+            <Button variant="primary" onClick={() => reminder.mutate(reminderHours)} loading={reminder.isPending} disabled={reminderHours === savedReminderHours}>
+              Save
+            </Button>
           </div>
-          {booking ? <p className="mt-2 text-[12px] text-muted">Future appointments use this. Reminders already waiting move to the new time.</p> : null}
+          <p className="mt-2 text-[12px] text-muted">Works for every booking link, before or after you make one. Future appointments use this; reminders already waiting move to the new time.</p>
         </div>
       </section>
 

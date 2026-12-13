@@ -14,7 +14,7 @@ const DATA_TABLES = WORKSPACE_TABLES.filter((table) => table !== 'files')
 function setup() {
   const memory = new MemoryD1()
   memory.sqlite.exec(`
-    CREATE TABLE workspaces (owner_sub TEXT PRIMARY KEY, name TEXT NOT NULL, seeded_at INTEGER, created_at INTEGER NOT NULL);
+    CREATE TABLE workspaces (owner_sub TEXT PRIMARY KEY, name TEXT NOT NULL, seeded_at INTEGER, reminder_hours INTEGER NOT NULL DEFAULT 24, created_at INTEGER NOT NULL);
     CREATE TABLE files (id TEXT PRIMARY KEY, owner_sub TEXT NOT NULL, key TEXT NOT NULL);
     CREATE TABLE users (id TEXT PRIMARY KEY, email TEXT NOT NULL);
     CREATE TABLE sessions (token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL);
@@ -39,6 +39,7 @@ test('clear keeps the workspace empty on the next load', async () => {
   const ws = await ensureWorkspace(db, OWNER, 'Owner Lot')
   expect(ws.name).toBe('Owner Lot')
   expect(ws.seeded_at).not.toBeNull()
+  expect(ws.reminder_hours).toBe(24)
   expect(memory.sqlite.query(`SELECT COUNT(*) AS n FROM contacts WHERE owner_sub = ?`).get(OWNER)).toEqual({ n: 0 })
 })
 

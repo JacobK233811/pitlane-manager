@@ -20,7 +20,7 @@ function setup() {
   const memory = new MemoryD1()
   const db = memory as unknown as D1Database
   memory.sqlite.exec(`
-    CREATE TABLE workspaces (owner_sub TEXT PRIMARY KEY, name TEXT NOT NULL);
+    CREATE TABLE workspaces (owner_sub TEXT PRIMARY KEY, name TEXT NOT NULL, reminder_hours INTEGER NOT NULL DEFAULT 24);
     CREATE TABLE contacts (
       id TEXT PRIMARY KEY, owner_sub TEXT NOT NULL, first_name TEXT NOT NULL,
       last_name TEXT NOT NULL DEFAULT '', phone TEXT, email TEXT,
@@ -133,10 +133,10 @@ describe('appointment reminder lifecycle', () => {
     const startsAt = Date.now() + 3 * 24 * HOUR
     await addAppointment(db, startsAt)
 
-    sqlite.query(`UPDATE booking_settings SET reminder_hours = 48`).run()
+    sqlite.query(`UPDATE workspaces SET reminder_hours = 48`).run()
     expect(await queueReminder(db, OWNER, APPOINTMENT)).toBe(startsAt - 48 * HOUR)
 
-    sqlite.query(`UPDATE booking_settings SET reminder_hours = 24`).run()
+    sqlite.query(`UPDATE workspaces SET reminder_hours = 24`).run()
     await rescheduleReminders(db, OWNER)
     const pending = sqlite
       .query(`SELECT due_at FROM appointment_reminders WHERE sent_at IS NULL AND canceled_at IS NULL`)
@@ -144,7 +144,7 @@ describe('appointment reminder lifecycle', () => {
     expect(pending).toHaveLength(1)
     expect(pending[0].due_at).toBe(startsAt - 24 * HOUR)
 
-    sqlite.query(`UPDATE booking_settings SET reminder_hours = 0`).run()
+    sqlite.query(`UPDATE workspaces SET reminder_hours = 0`).run()
     await cancelOwnerReminders(db, OWNER)
     expect(count(sqlite, `SELECT COUNT(*) AS n FROM appointment_reminders WHERE sent_at IS NULL AND canceled_at IS NULL`)).toBe(0)
     expect(await queueReminder(db, OWNER, APPOINTMENT)).toBeNull()

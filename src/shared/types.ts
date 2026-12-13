@@ -494,7 +494,7 @@ export interface AiSetup {
 
 export interface Me {
   user: { sub: string; name?: string; email?: string; picture?: string; role: UserRole }
-  workspace: { name: string; seededAt: number | null }
+  workspace: { name: string; seededAt: number | null; reminderHours: number }
   capabilities: { database: boolean; files: boolean; auth: AuthMode }
 }
 

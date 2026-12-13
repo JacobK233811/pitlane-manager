@@ -21,7 +21,7 @@ import {
   useFieldId,
   useToast,
 } from '../components/ui'
-import { api, useApiMutation, useAppointments, useBookingPage, useContacts, useVehicles } from '../lib/api'
+import { api, useApiMutation, useAppointments, useBookingPage, useContacts, useMe, useVehicles } from '../lib/api'
 import { cx } from '../lib/cx'
 import {
   BOOKING_DEFAULTS,
@@ -517,7 +517,7 @@ function browserTimezone(): string {
   }
 }
 
-function draftFromBooking(booking: BookingPage | null): BookingDraft {
+function draftFromBooking(booking: BookingPage | null, workspaceReminderHours = BOOKING_DEFAULTS.reminderHours): BookingDraft {
   if (!booking) {
     return {
       active: true,
@@ -528,7 +528,7 @@ function draftFromBooking(booking: BookingPage | null): BookingDraft {
       slotMin: BOOKING_DEFAULTS.slotMin,
       leadMin: BOOKING_DEFAULTS.leadMin,
       daysAhead: BOOKING_DEFAULTS.daysAhead,
-      reminderHours: BOOKING_DEFAULTS.reminderHours,
+      reminderHours: workspaceReminderHours,
     }
   }
   return {
@@ -555,15 +555,17 @@ function leadLabel(minutes: number): string {
 function BookingDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const toast = useToast()
   const { data, isLoading } = useBookingPage(open)
+  const { data: me } = useMe()
   const booking = data?.booking ?? null
+  const workspaceReminderHours = me?.workspace.reminderHours ?? BOOKING_DEFAULTS.reminderHours
   const [draft, setDraft] = useState<BookingDraft>(() => draftFromBooking(null))
   const [error, setError] = useState('')
 
   useEffect(() => {
     if (!open) return
-    setDraft(draftFromBooking(data?.booking ?? null))
+    setDraft(draftFromBooking(data?.booking ?? null, workspaceReminderHours))
     setError('')
-  }, [open, data?.booking?.token, data?.booking?.updatedAt])
+  }, [open, data?.booking?.token, data?.booking?.updatedAt, workspaceReminderHours])
 
   const save = useApiMutation<BookingDraft, { booking: BookingPage }>(
     (input) =>

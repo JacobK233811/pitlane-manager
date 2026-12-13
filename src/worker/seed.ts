@@ -257,11 +257,11 @@ export async function seedWorkspace(db: D1Database, owner: string) {
   // Mark the workspace unseeded before the inserts. If a seed fails part-way,
   // the next open retries instead of showing a half-filled workspace.
   await db.prepare(`UPDATE workspaces SET seeded_at = NULL WHERE owner_sub = ?`).bind(owner).run()
-  const bookingSettings = await db
-    .prepare(`SELECT reminder_hours FROM booking_settings WHERE owner_sub = ?`)
+  const workspace = await db
+    .prepare(`SELECT reminder_hours FROM workspaces WHERE owner_sub = ?`)
     .bind(owner)
     .first<{ reminder_hours: number }>()
-  const reminderSettingHours = Number(bookingSettings?.reminder_hours ?? BOOKING_DEFAULTS.reminderHours)
+  const reminderSettingHours = Number(workspace?.reminder_hours ?? BOOKING_DEFAULTS.reminderHours)
   const statements: D1PreparedStatement[] = []
 
   const companyIds = companies.map(() => id())
@@ -460,7 +460,7 @@ export async function seedWorkspace(db: D1Database, owner: string) {
     [8, 8, 0, 16.5, 'delivery', 60, 'confirmed'],
     [3, 3, 1, 11, 'test_drive', 45, 'scheduled'],
     [7, 7, 1, 15, 'test_drive', 30, 'scheduled'],
-    [16, 3, 2, 13, 'test_drive', 45, 'scheduled'],
+    [16, 3, 3, 13, 'test_drive', 45, 'scheduled'],
     [11, 11, 3, 17, 'call', 20, 'scheduled'],
     [9, 9, -1, 13, 'test_drive', 45, 'no_show'],
     [13, 13, -3, 15, 'delivery', 60, 'showed'],
@@ -494,8 +494,9 @@ export async function seedWorkspace(db: D1Database, owner: string) {
   })
 
   // One pending reminder so the sample data shows the feature before a new
-  // booking. Index 5 is the test drive two days out; the reminder uses the
-  // workspace's lead time, and no reminder exists when that setting is off.
+  // booking. Index 5 is the test drive three days out, which leaves the
+  // two-day default pending. The reminder uses the workspace's lead time, and
+  // no reminder exists when that setting is off.
   const reminderIndex = 5
   if (reminderSettingHours > 0) {
     const reminderStart = appointmentStarts[reminderIndex]

@@ -53,7 +53,7 @@ export async function queueReminder(
         CASE WHEN v.id IS NULL THEN NULL ELSE v.year || ' ' || v.make || ' ' || v.model END AS vehicle_label,
         ws.name AS business_name,
         bs.timezone AS page_timezone,
-        COALESCE(bs.reminder_hours, 24) AS reminder_hours
+        COALESCE(ws.reminder_hours, 24) AS reminder_hours
        FROM appointments ap
        LEFT JOIN contacts ct ON ct.id = ap.contact_id AND ct.owner_sub = ap.owner_sub
        LEFT JOIN vehicles v ON v.id = ap.vehicle_id AND v.owner_sub = ap.owner_sub
