@@ -81,6 +81,10 @@ async function shot(page, name) {
   await page.screenshot({ path: path.join(shotDir, `${name}.png`) }).catch(() => {})
 }
 
+async function clearCaption(page) {
+  await page.evaluate(() => document.getElementById('__demo_caption')?.classList.remove('on'))
+}
+
 async function run() {
   if (!adminEmail || !adminPassword) throw new Error('Set PITLANE_ADMIN_EMAIL and PITLANE_ADMIN_PASSWORD so the temp workspace can be created and removed.')
   rmSync(failureShot, { force: true })
@@ -99,26 +103,14 @@ async function run() {
   if (created.status !== 201) throw new Error(`Could not create the demo workspace: ${created.status} ${JSON.stringify(created.json)}`)
   log(`Created the temporary workspace ${email}.`)
 
-  // The booking page exists before the sample data loads, with the default
-  // one-day reminder. The drive is inside that window, so the reminder is due now.
+  // Load the sample dealership before recording, so the run shows the seeded
+  // reminder as well as the new booking. The workspace lead time stays at its
+  // 24-hour default until the Settings scene.
   const owner = await api('/api/auth/login', { method: 'POST', body: { email, password } })
   if (owner.status !== 200) throw new Error(`Demo owner sign-in failed with ${owner.status}.`)
-  const booking = await api('/api/booking', {
-    method: 'PUT',
-    cookie: owner.cookie,
-    body: {
-      active: true,
-      timezone: 'America/New_York',
-      weekdays: [1, 2, 3, 4, 5, 6],
-      startMin: 9 * 60,
-      endMin: 18 * 60,
-      slotMin: 45,
-      leadMin: 120,
-      daysAhead: 14,
-      reminderHours: 24,
-    },
-  })
-  if (booking.status !== 200) throw new Error(`Could not prepare the booking page: ${booking.status} ${JSON.stringify(booking.json)}`)
+  const sample = await api('/api/workspace/reset', { method: 'POST', cookie: owner.cookie })
+  if (sample.status !== 200) throw new Error(`Could not load the sample workspace: ${sample.status} ${JSON.stringify(sample.json)}`)
+  log('Loaded the sample workspace with its seeded reminder.')
 
   const browser = await launch(channel)
   const context = await browser.newContext({
@@ -148,27 +140,50 @@ async function run() {
     await click(page, page.locator('form').getByRole('button', { name: 'Sign in' }))
     await page.getByText('New leads today').waitFor({ timeout: 30000 })
     await wait(1400)
+    await clearCaption(page)
 
-    log('3/9 Set the booking hours')
+    log('3/9 Set the lead time in Settings')
+    await click(page, page.getByRole('link', { name: 'Settings' }).first())
+    await page.getByRole('heading', { name: 'Settings' }).waitFor()
+    const reminderSection = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Reminders' }) })
+    await reminderSection.getByRole('heading', { name: 'Reminders' }).waitFor()
+    await reminderSection.getByLabel('Reminder before the test drive').scrollIntoViewIfNeeded()
+    await shot(page, 'settings-reminder')
+    await caption(page, 'The default is 24 hours. Set it before a link exists.')
+    await wait(1700)
+    await reminderSection.getByLabel('Reminder before the test drive').selectOption({ label: '2 days before' })
+    await wait(800)
+    await caption(page, 'The default is 24 hours. This lot uses two days.')
+    await wait(1100)
+    await click(page, reminderSection.getByRole('button', { name: 'Save' }))
+    await page.getByText('Reminder saved').waitFor()
+    await caption(page, 'Saved before any booking link exists')
+    await wait(1500)
+    await clearCaption(page)
+
+    log('4/9 Make the booking link')
     await click(page, page.getByRole('link', { name: 'Appointments' }).first())
     await page.getByRole('button', { name: 'Booking link' }).waitFor()
     await wait(700)
-    await caption(page, 'Open the booking link settings')
+    await caption(page, 'Now create the booking link')
     await wait(1400)
     await click(page, page.getByRole('button', { name: 'Booking link' }))
     await page.getByRole('dialog').waitFor()
-    await page.getByText('Send this link to buyers').waitFor()
+    await page.getByText(/Create the link once/).waitFor()
     await shot(page, 'booking-settings')
     await caption(page, 'Set the days and hours')
-    await wait(1700)
+    await wait(1500)
     await page.getByLabel(/^Open from/).selectOption({ label: '10:00 AM' })
     await wait(350)
     await page.getByLabel(/^Close at/).selectOption({ label: '5:00 PM' })
     await wait(600)
+    await page.getByText(/Change the lead time in Settings/).scrollIntoViewIfNeeded()
+    await caption(page, 'The dialog shows the 2-day lead time from Settings')
+    await wait(1700)
 
-    await caption(page, 'Save the link. The hours are now real availability.')
+    await caption(page, 'Create the link. The hours are now real availability.')
     await wait(900)
-    await click(page, page.getByRole('button', { name: 'Save settings' }))
+    await click(page, page.getByRole('button', { name: 'Create booking link' }))
     await page.getByText('Send this link to buyers').waitFor()
     await wait(1100)
     const linkText = (await page.locator('p.font-mono').first().textContent()) ?? ''
@@ -176,20 +191,7 @@ async function run() {
     if (!token) throw new Error(`Could not read the booking token from "${linkText.trim()}".`)
     await click(page, page.getByRole('button', { name: 'Close' }).last())
     await wait(500)
-
-    log('4/9 Set the reminder in Settings')
-    await click(page, page.getByRole('link', { name: 'Settings' }).first())
-    await page.getByRole('heading', { name: 'Settings' }).waitFor()
-    const reminderSection = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Reminders' }) })
-    await reminderSection.getByRole('heading', { name: 'Reminders' }).waitFor()
-    await shot(page, 'settings-reminder')
-    await caption(page, 'The reminder lead time lives in Settings')
-    await wait(1200)
-    await reminderSection.getByLabel('Reminder before the test drive').selectOption({ label: '2 days before' })
-    await wait(800)
-    await click(page, reminderSection.getByRole('button', { name: 'Save' }))
-    await page.getByText('Reminder saved').waitFor()
-    await wait(1200)
+    await clearCaption(page)
 
     log('5/9 Book on the public page')
     await page.goto(`${base}/book/${token}`, { waitUntil: 'networkidle' })
@@ -214,19 +216,30 @@ async function run() {
     await wait(900)
     await caption(page, 'No account and no payment. The slot is on the calendar.')
     await wait(2600)
+    await clearCaption(page)
 
-    log('6/9 Show the appointment and its reminder')
+    log('6/9 Show the appointment and the seeded reminder')
     await page.goto(`${base}/appointments`, { waitUntil: 'networkidle' })
     await page.getByText('Jordan Blake').first().waitFor()
     await wait(800)
     await shot(page, 'appointment-reminder')
-    await caption(page, 'The booking is an appointment with a reminder queued')
-    await wait(2400)
-    const bell = page.getByText(/^Reminder /).first()
-    if (await bell.count()) {
-      await moveTo(page, bell)
-      await wait(900)
+    await caption(page, 'The booking is an appointment on the calendar')
+    await wait(2200)
+
+    // The sample has one drive three days out, so a two-day lead time leaves
+    // its reminder pending. Show that row and its bell, then the new booking.
+    const seeded = page.getByText('Ben Okafor').first()
+    if (await seeded.count()) {
+      const seededRow = seeded.locator('xpath=ancestor::div[contains(@class,"border-b")][1]')
+      await seededRow.scrollIntoViewIfNeeded()
+      const seededBell = seededRow.getByText(/^Reminder /).first()
+      if (await seededBell.count()) {
+        await moveTo(page, seededBell)
+        await caption(page, 'The sample reminder waits with its bell')
+        await wait(2400)
+      }
     }
+    await clearCaption(page)
 
     log('7/9 Release the reminder into the inbox')
     await click(page, page.getByRole('link', { name: 'Inbox' }).first())
@@ -241,24 +254,28 @@ async function run() {
     await wait(900)
 
     log('8/9 Show the lead, the deal and the task')
+    await clearCaption(page)
     await click(page, page.getByRole('link', { name: 'Leads' }).first())
     await page.getByText('Jordan Blake').first().waitFor()
     await wait(900)
     await shot(page, 'new-lead')
     await caption(page, 'The buyer is a new lead')
     await wait(2000)
+    await clearCaption(page)
     await click(page, page.getByRole('link', { name: 'Pipeline' }).first())
     await page.getByText('Jordan Blake').first().waitFor()
     await wait(900)
     await shot(page, 'new-deal')
     await caption(page, 'A deal waits at Appointment set')
     await wait(2000)
+    await clearCaption(page)
     await click(page, page.getByRole('link', { name: 'Tasks' }).first())
     await page.getByText(/Confirm the online test drive with Jordan Blake/).first().waitFor()
     await wait(900)
     await shot(page, 'confirm-task')
     await caption(page, 'A task keeps the desk on the confirmation')
     await wait(2200)
+    await clearCaption(page)
 
     log('9/9 Close on the calendar')
     await click(page, page.getByRole('link', { name: 'Appointments' }).first())

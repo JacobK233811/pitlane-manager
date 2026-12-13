@@ -45,9 +45,9 @@ creates the admin. On this workspace the demo login already exists:
   deletes every local account and every local row. It cannot be undone. Then
   start the server and use the setup form again.
 - Settings can load the sample data. Do not use it as a backup: it replaces
-  the workspace and cannot be undone. The sample includes one pending reminder
-  on the test drive two days out at the workspace's lead time, so the demo and
-  a new owner see the feature before making a booking; with reminders off,
+  the workspace and cannot be undone.   The sample includes one pending reminder
+  on the test drive three days out at the workspace's lead time, so the demo
+  and a new owner see the feature before making a booking; with reminders off,
   there is none. Clear leaves the workspace empty, deletes the stored
   files (including contact avatars) and AI records, and does not seed again.
   The booking link stays live. Press Load sample data when you want the sample
@@ -91,7 +91,7 @@ What good looks like:
 - `bun test tests` prints 36 passing tests, 0 failing, and exits 0. Bun writes
   test output to stderr. A clean exit code is the signal, not an empty screen.
 - `bun run check:schema` prints
-  `Schema matches 5 migration file(s).` The number grows when you add a
+  `Schema matches 6 migration file(s).` The number grows when you add a
   migration.
 
 The tests cover the booking slot math and time zones, the reminder plan and
@@ -274,13 +274,12 @@ bun run dev -- --host 127.0.0.1 --port 5180
 PITLANE_ADMIN_EMAIL=you@example.com PITLANE_ADMIN_PASSWORD=... bun run demo:booking-reminders
 ```
 
-The booking recorder creates a temporary workspace, sets the booking page,
-records, converts with ffmpeg, and deletes the workspace. It sets the reminder
-lead time on the Settings page. The onboarding recorder does the same for a new
-sign-up. The HUD, title card, cursor and input helpers live in
-`docs/demo/hud.mjs`; both recorders import them. The checked-in
-`booking-and-reminders.mp4` was recorded before the reminder moved to Settings;
-run the recorder again to bring the video in step.
+The booking recorder creates a temporary workspace, records the reminder lead
+time in Settings, creates the booking link, books on the public page, converts
+with ffmpeg, and deletes the workspace. It sets the reminder lead time before
+the link exists, which is the flow a new owner follows. The onboarding recorder
+does the same for a new sign-up. The HUD, title card, cursor and input helpers
+live in `docs/demo/hud.mjs`; both recorders import them.
 
 ## 8. Fault table
 

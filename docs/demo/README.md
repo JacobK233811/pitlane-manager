@@ -7,34 +7,33 @@ them.
 
 ## Booking and reminders
 
-`booking-and-reminders.mp4` is **1 minute 37 seconds** (97.1 s, 0.90 MB).
-
-The checked-in video was recorded before the reminder lead time moved to
-Settings. The recorder now sets it on the Settings page; run the recorder again
-to bring the video in step.
+`booking-and-reminders.mp4` is **1 minute 32 seconds** (92.1 s, 1.15 MB).
 
 What it shows:
 
-1. A dealer signs in to a fresh workspace.
-2. **Appointments → Booking link.** The link is already on screen. The dealer
-   sets open from 10:00 AM, close at 5:00 PM, and the reminder to 2 days before,
-   then saves.
-3. **The public page** opens at `/book/<token>`. The dealer picks the first open
+1. A dealer signs in to a fresh workspace with the sample dealership loaded.
+2. **Settings → Reminders.** The lead time is `24 hours (default)`. The dealer
+   changes it to 2 days before and saves. No booking link exists yet.
+3. **Appointments → Booking link.** The dialog shows the 2-day lead time from
+   Settings. The dealer sets open from 10:00 AM, close at 5:00 PM, and creates
+   the link.
+4. **The public page** opens at `/book/<token>`. The dealer picks the first open
    slot, enters Jordan Blake with a phone and email, and books. The page says
    "You are booked".
-4. **Appointments.** The new 10:00 AM row shows Jordan, Test drive, and a
-   reminder bell for the due time. The reminder waits in the app.
-5. **Inbox.** The first look at the inbox releases the reminder. The new thread
-   shows the message: "Hi Jordan, this is a reminder about your test drive at
-   Northgate Auto on Mon, Dec 14, 10:00 AM. Reply here if you need a different
-   time."
-6. **Leads** shows Jordan Blake as a new lead. **Pipeline** shows the deal at
+5. **Appointments.** Jordan's new row shows Test drive and a reminder bell. The
+   sample appointments also carry bells, including Ben Okafor's drive three
+   days out, which is the seeded reminder. The reminders wait in the app.
+6. **Inbox.** The first look at the inbox releases the new booking's reminder.
+   The Jordan thread shows the message about the test drive and how to ask for
+   a different time.
+7. **Leads** shows Jordan Blake as a new lead. **Pipeline** shows the deal at
    Appointment set. **Tasks** shows "Confirm the online test drive with Jordan
    Blake."
-7. It ends on the calendar with the new appointment.
+8. It ends on the calendar with the new appointment.
 
-The reminder is due at once because the drive is inside the two-day window.
-That is the same path a booking gets when it is made inside the lead time.
+The new booking is inside the two-day window, so its reminder is due at once.
+The sample drive is three days out, so its two-day reminder stays queued. That
+is the same path a booking gets when it is made inside the lead time.
 
 ### Record it again
 
@@ -51,8 +50,9 @@ That is the same path a booking gets when it is made inside the lead time.
    `docs/demo/booking-and-reminders.mp4`.
 
 The script drives Microsoft Edge through Playwright. Set
-`DEMO_BROWSER=chrome` to use Chrome. It uses a temporary workspace, so the
-shared sample workspace is untouched, and only the demo booking has a reminder.
+`DEMO_BROWSER=chrome` to use Chrome. It uses a temporary workspace and loads
+the sample dealership before it records, so the shared sample workspace is
+untouched and the seeded reminder is part of the run.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
