@@ -45,10 +45,22 @@ creates the admin. On this workspace the demo login already exists:
   deletes every local account and every local row. It cannot be undone. Then
   start the server and use the setup form again.
 - Settings can load the sample data. Do not use it as a backup: it replaces
-  the workspace and cannot be undone. Clear leaves the workspace empty,
-  deletes the stored files (including contact avatars) and AI records, and does
-  not seed again. The booking link stays live. Press Load sample data when you
-  want the sample back.
+  the workspace and cannot be undone. The sample includes one pending reminder
+  on the test drive two days out at the workspace's lead time, so the demo and
+  a new owner see the feature before making a booking; with reminders off,
+  there is none. Clear leaves the workspace empty, deletes the stored
+  files (including contact avatars) and AI records, and does not seed again.
+  The booking link stays live. Press Load sample data when you want the sample
+  back.
+
+### Preview sessions
+
+Use the normal preview tab for a signed-in check. If the preview drops a
+session, sign in again or open the app in a normal Edge window. The app keeps a
+30-day cookie there, and with that session Load sample data and Clear keep the
+owner signed in; Delete user ends that user's session. The original preview
+loss was not reproduced, so treat the incognito tab as the likely cause, not a
+confirmed app bug.
 
 ### If `bun` is not found
 
@@ -263,8 +275,12 @@ PITLANE_ADMIN_EMAIL=you@example.com PITLANE_ADMIN_PASSWORD=... bun run demo:book
 ```
 
 The booking recorder creates a temporary workspace, sets the booking page,
-records, converts with ffmpeg, and deletes the workspace. It prints the length
-and size. The onboarding recorder does the same for a new sign-up.
+records, converts with ffmpeg, and deletes the workspace. It sets the reminder
+lead time on the Settings page. The onboarding recorder does the same for a new
+sign-up. The HUD, title card, cursor and input helpers live in
+`docs/demo/hud.mjs`; both recorders import them. The checked-in
+`booking-and-reminders.mp4` was recorded before the reminder moved to Settings;
+run the recorder again to bring the video in step.
 
 ## 8. Fault table
 
