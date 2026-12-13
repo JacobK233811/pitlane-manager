@@ -1,5 +1,6 @@
-import { hueFor, id } from './db'
+import { BOOKING_DEFAULTS } from '../shared/booking'
 import type { ContactStatus, DealStage, VehicleStatus } from '../shared/types'
+import { hueFor, id } from './db'
 
 const DAY = 86_400_000
 const HOUR = 3_600_000
@@ -256,6 +257,11 @@ export async function seedWorkspace(db: D1Database, owner: string) {
   // Mark the workspace unseeded before the inserts. If a seed fails part-way,
   // the next open retries instead of showing a half-filled workspace.
   await db.prepare(`UPDATE workspaces SET seeded_at = NULL WHERE owner_sub = ?`).bind(owner).run()
+  const bookingSettings = await db
+    .prepare(`SELECT reminder_hours FROM booking_settings WHERE owner_sub = ?`)
+    .bind(owner)
+    .first<{ reminder_hours: number }>()
+  const reminderSettingHours = Number(bookingSettings?.reminder_hours ?? BOOKING_DEFAULTS.reminderHours)
   const statements: D1PreparedStatement[] = []
 
   const companyIds = companies.map(() => id())
@@ -459,10 +465,13 @@ export async function seedWorkspace(db: D1Database, owner: string) {
     [9, 9, -1, 13, 'test_drive', 45, 'no_show'],
     [13, 13, -3, 15, 'delivery', 60, 'showed'],
   ]
-  appointmentSeeds.forEach(([contactIndex, vehicleIndex, dayOffset, hour, kind, durationMin, status]) => {
+  const appointmentIds = appointmentSeeds.map(() => id())
+  const appointmentStarts: number[] = []
+  appointmentSeeds.forEach(([contactIndex, vehicleIndex, dayOffset, hour, kind, durationMin, status], index) => {
     const start = new Date(t)
     start.setHours(0, 0, 0, 0)
     const startsAt = start.getTime() + dayOffset * DAY + hour * HOUR
+    appointmentStarts.push(startsAt)
     statements.push(
       db
         .prepare(
@@ -470,7 +479,7 @@ export async function seedWorkspace(db: D1Database, owner: string) {
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
-          id(),
+          appointmentIds[index],
           owner,
           contactIds[contactIndex],
           vehicleIds[vehicleIndex],
@@ -483,6 +492,34 @@ export async function seedWorkspace(db: D1Database, owner: string) {
         ),
     )
   })
+
+  // One pending reminder so the sample data shows the feature before a new
+  // booking. Index 5 is the test drive two days out; the reminder uses the
+  // workspace's lead time, and no reminder exists when that setting is off.
+  const reminderIndex = 5
+  if (reminderSettingHours > 0) {
+    const reminderStart = appointmentStarts[reminderIndex]
+    const reminderContact = appointmentSeeds[reminderIndex][0]
+    const reminderBody = `Reminder: test drive with ${people[reminderContact][0]} ${people[reminderContact][1]} is booked. Call to confirm.`
+    statements.push(
+      db
+        .prepare(
+          `INSERT INTO appointment_reminders (id, owner_sub, appointment_id, contact_id, starts_at, channel, hours_before, body, due_at, created_at)
+           VALUES (?, ?, ?, ?, ?, 'sms', ?, ?, ?, ?)`,
+        )
+        .bind(
+          id(),
+          owner,
+          appointmentIds[reminderIndex],
+          contactIds[reminderContact],
+          reminderStart,
+          reminderSettingHours,
+          reminderBody,
+          reminderStart - reminderSettingHours * HOUR,
+          t,
+        ),
+    )
+  }
 
   automations.forEach((automation, i) => {
     statements.push(
