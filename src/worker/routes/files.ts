@@ -4,8 +4,9 @@ import { privateJson } from '../auth'
 import { id, mapFile, now } from '../db'
 import type { AppContext } from '../env'
 
-// Files live in R2 under <owner>/<random>; the row in D1 is the only way to
-// reach a key, and every read checks the row's owner first.
+// Files live in R2 under <owner>/; an attachment has a files row, and a contact
+// avatar is named by contacts.avatar_key. A workspace clear removes the whole
+// owner prefix, so avatars and orphaned uploads go too.
 export const files = new Hono<AppContext>()
 
 const MAX_BYTES = 10 * 1024 * 1024

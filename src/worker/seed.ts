@@ -720,13 +720,65 @@ export async function seedWorkspace(db: D1Database, owner: string) {
   for (let i = 0; i < statements.length; i += 40) await db.batch(statements.slice(i, i + 40))
 }
 
-export async function clearWorkspace(db: D1Database, owner: string) {
-  await db.batch(
-    ['vendor_jobs', 'vendor_slots', 'vendors', 'auction_purchases', 'reviews', 'automations', 'appointment_reminders', 'appointments', 'messages', 'conversations', 'vehicles', 'activities', 'tasks', 'files', 'deals', 'contacts', 'companies'].map((table) =>
-      db.prepare(`DELETE FROM ${table} WHERE owner_sub = ?`).bind(owner),
-    ),
-  )
+/**
+ * Empties one workspace. The rows, the stored files and the AI records go.
+ * The workspace stays empty: seeded_at gets a time, so the next /api/me does
+ * not seed the sample data. The booking settings stay, so the public link
+ * keeps working.
+ */
+// Every table that belongs to one workspace. The test uses this list too, so a
+// new table cannot be added to the schema and silently skipped by the clear.
+export const WORKSPACE_TABLES = [
+  'ai_messages',
+  'ai_sessions',
+  'ai_knowledge',
+  'ai_agents',
+  'vendor_jobs',
+  'vendor_slots',
+  'vendors',
+  'auction_purchases',
+  'reviews',
+  'automations',
+  'appointment_reminders',
+  'appointments',
+  'messages',
+  'conversations',
+  'vehicles',
+  'activities',
+  'tasks',
+  'files',
+  'deals',
+  'contacts',
+  'companies',
+] as const
+
+async function deleteOwnerFiles(files: R2Bucket, owner: string) {
+  let cursor: string | undefined
+  do {
+    const page = await files.list({ prefix: `${owner}/`, cursor })
+    if (page.objects.length) await files.delete(page.objects.map((object) => object.key))
+    cursor = page.truncated ? page.cursor : undefined
+  } while (cursor)
+}
+
+export async function clearWorkspace(db: D1Database, owner: string, files?: R2Bucket) {
+  // Every object under the owner's prefix: attachments with a files row, contact
+  // avatars named only by contacts.avatar_key, and uploads that failed before a
+  // row was written. The DB rows do not name all of them.
+  if (files) await deleteOwnerFiles(files, owner)
+  await db.batch(WORKSPACE_TABLES.map((table) => db.prepare(`DELETE FROM ${table} WHERE owner_sub = ?`).bind(owner)))
   // Clear must stay clear. A non-null seeded_at tells the next /api/me that this
   // workspace was already seeded, so it does not load the sample data again.
   await db.prepare(`UPDATE workspaces SET seeded_at = ? WHERE owner_sub = ?`).bind(Date.now(), owner).run()
+}
+
+/** Deletes an account and every row and stored file that belongs to it. */
+export async function deleteUserAccount(db: D1Database, userId: string, files?: R2Bucket) {
+  await clearWorkspace(db, userId, files)
+  await db.batch([
+    db.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(userId),
+    db.prepare(`DELETE FROM booking_settings WHERE owner_sub = ?`).bind(userId),
+    db.prepare(`DELETE FROM workspaces WHERE owner_sub = ?`).bind(userId),
+    db.prepare(`DELETE FROM users WHERE id = ?`).bind(userId),
+  ])
 }

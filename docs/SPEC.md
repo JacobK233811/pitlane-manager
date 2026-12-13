@@ -278,23 +278,21 @@ account, and resets the shared demo.
 
 **What the system does:** requires a workspace name of 1–60 characters. Load
 sample data clears the CRM rows and seeds the sample dealership. Clear deletes
-the CRM rows in `clearWorkspace` (contacts, deals, tasks, activities, files,
-vehicles, appointments, reminders, conversations, messages, reviews,
+the CRM rows in `clearWorkspace` (companies, contacts, deals, tasks, activities,
+files, vehicles, appointments, reminders, conversations, messages, reviews,
 automations, auction purchases and vendor work) and sets `seeded_at` to the
-current time, so the next `/api/me` leaves the workspace empty. It does not
-delete the booking settings, the workspace row, or the AI agent's data. A
-password change signs out the other sessions. An admin cannot
+current time, so the next `/api/me` leaves the workspace empty. It deletes the
+AI records and every stored object under the workspace prefix in R2, including
+attachments, contact avatars and orphaned uploads. It keeps the booking settings
+and the workspace row, so the public booking link stays live. Deleting a user
+does the same, then deletes the booking settings, the sessions, the workspace
+row and the user. A password change signs out the other sessions. An admin cannot
 demote, disable or delete their own account, and the last active admin is
-protected. Deleting a user clears the workspace, the booking settings, the
-sessions, the workspace row and the user.
+protected.
 
 **What can go wrong:**
 
 - Reset and clear cannot be undone. The confirmation says so.
-- Clear deletes the file rows but not the stored objects in R2. A contact
-  delete does remove its stored files; a workspace clear does not.
-- Deleting a user also leaves their stored R2 objects behind, for the same
-  reason.
 - The shared demo has one workspace. Anyone with the demo login can change it,
   and only an admin can reset it.
 - The Connections panel shows "File storage — Not part of this preview" even
@@ -348,11 +346,13 @@ server checks the admin role; the plain password is never stored or logged.
 
 ## Test coverage today
 
-`bun test tests` runs 34 tests across five files: `tests/auth.test.ts`,
+`bun test tests` runs 36 tests across five files: `tests/auth.test.ts`,
 `tests/booking.test.ts`, `tests/calculator.test.ts`, `tests/reminders.test.ts`
 and `tests/workspace.test.ts`. They cover the password hash and auth guard, the
 booking slot math and time zones, the reminder plan and labels, the reminder
 lifecycle against real SQLite (queue, release, no duplicate, reschedule,
-unread, delete), the clear and reload rule, and the missed-call calculator. The route handlers and the
+unread, delete), the clear and reload rule, the clear and user-delete cleanup
+of rows and R2 objects (attachments, avatars and orphaned uploads, plus the
+booking settings that survive Clear), and the missed-call calculator. The route handlers and the
 React pages have no automated tests. They are checked by typecheck, the schema
 check and a manual run.

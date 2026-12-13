@@ -45,8 +45,10 @@ creates the admin. On this workspace the demo login already exists:
   deletes every local account and every local row. It cannot be undone. Then
   start the server and use the setup form again.
 - Settings can load the sample data. Do not use it as a backup: it replaces
-  the workspace and cannot be undone. Clear leaves the workspace empty and does
-  not seed again; press Load sample data when you want the sample back.
+  the workspace and cannot be undone. Clear leaves the workspace empty,
+  deletes the stored files (including contact avatars) and AI records, and does
+  not seed again. The booking link stays live. Press Load sample data when you
+  want the sample back.
 
 ### If `bun` is not found
 
@@ -74,16 +76,17 @@ bun run check:schema
 What good looks like:
 
 - `bun run typecheck` prints `$ tsc --noEmit` and nothing else. Exit code 0.
-- `bun test tests` prints 34 passing tests, 0 failing, and exits 0. Bun writes
+- `bun test tests` prints 36 passing tests, 0 failing, and exits 0. Bun writes
   test output to stderr. A clean exit code is the signal, not an empty screen.
 - `bun run check:schema` prints
   `Schema matches 5 migration file(s).` The number grows when you add a
   migration.
 
 The tests cover the booking slot math and time zones, the reminder plan and
-labels, the reminder lifecycle against real SQLite, and the missed-call
-calculator. The route handlers and pages have no automated tests; after a route
-or page change, open the page and use it once.
+labels, the reminder lifecycle against real SQLite, the workspace clear/reload
+rule, the clear and user-delete cleanup of rows and R2 objects, and the
+missed-call calculator. The route handlers and pages have no automated tests;
+after a route or page change, open the page and use it once.
 
 ## 3. Add a migration
 

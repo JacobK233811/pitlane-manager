@@ -4,7 +4,7 @@ import { createUser, deleteUserSessions, findUserByEmail, privateJson, requireAd
 import { now } from '../db'
 import type { AppContext } from '../env'
 import { EMAIL_PATTERN, hashPassword, normalizeEmail, passwordProblem } from '../../shared/password'
-import { clearWorkspace, seedWorkspace } from '../seed'
+import { clearWorkspace, deleteUserAccount, seedWorkspace } from '../seed'
 import type { AdminUser, UserRole } from '../../shared/auth'
 
 // The operator console. Every route needs role = admin (see requireAdmin).
@@ -137,13 +137,7 @@ admin.delete('/users/:id', async (c) => {
   if (row.role === 'admin' && (await activeAdmins(db, target)) === 0) {
     return c.json({ error: 'Keep at least one active admin.' }, 400)
   }
-  await clearWorkspace(db, target)
-  await db.batch([
-    db.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(target),
-    db.prepare(`DELETE FROM booking_settings WHERE owner_sub = ?`).bind(target),
-    db.prepare(`DELETE FROM workspaces WHERE owner_sub = ?`).bind(target),
-    db.prepare(`DELETE FROM users WHERE id = ?`).bind(target),
-  ])
+  await deleteUserAccount(db, target, c.env.FILES)
   return privateJson(c, { items: await listUsers(db) })
 })
 
@@ -152,7 +146,7 @@ admin.post('/demo/reset', async (c) => {
   const db = c.get('db')
   const demo = await findUserByEmail(db, 'demo@pitlane.app')
   if (!demo) return c.json({ error: 'The demo account is not seeded.' }, 404)
-  await clearWorkspace(db, demo.id)
+  await clearWorkspace(db, demo.id, c.env.FILES)
   await seedWorkspace(db, demo.id)
   return privateJson(c, { ok: true, items: await listUsers(db) })
 })

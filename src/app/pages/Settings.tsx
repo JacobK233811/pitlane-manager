@@ -3,6 +3,32 @@ import { useState, type FormEvent } from 'react'
 import { Avatar, Badge, Button, ConfirmDialog, Field, Input, PageHeader, useToast } from '../components/ui'
 import { api, useApiMutation, useMe } from '../lib/api'
 
+// Clear and Load change every data page, including the AI, vendor and auction
+// views and the detail pages that cache one record.
+const DATA_KEYS = [
+  'me',
+  'overview',
+  'contacts',
+  'contact',
+  'companies',
+  'company',
+  'deals',
+  'deal',
+  'tasks',
+  'vehicles',
+  'inbox',
+  'appointments',
+  'automations',
+  'reviews',
+  'auctions',
+  'vendors',
+  'vendor',
+  'jobs',
+  'ai-setup',
+  'ai-sessions',
+  'ai-session',
+]
+
 export function Settings() {
   const { data: me } = useMe()
   const toast = useToast()
@@ -38,13 +64,13 @@ export function Settings() {
   const rename = useApiMutation((value: string) => api('/workspace', { method: 'PATCH', json: { name: value } }), ['me'], {
     onSuccess: () => toast('Workspace renamed'),
   })
-  const reset = useApiMutation(() => api('/workspace/reset', { method: 'POST' }), ['me', 'overview', 'contacts', 'companies', 'deals', 'tasks', 'vehicles', 'inbox', 'appointments', 'automations', 'reviews'], {
+  const reset = useApiMutation(() => api('/workspace/reset', { method: 'POST' }), DATA_KEYS, {
     onSuccess: () => {
       setConfirm(null)
       toast('Sample data loaded')
     },
   })
-  const clear = useApiMutation(() => api('/workspace/data', { method: 'DELETE' }), ['me', 'overview', 'contacts', 'companies', 'deals', 'tasks', 'vehicles', 'inbox', 'appointments', 'automations', 'reviews'], {
+  const clear = useApiMutation(() => api('/workspace/data', { method: 'DELETE' }), DATA_KEYS, {
     onSuccess: () => {
       setConfirm(null)
       toast('Workspace cleared')
@@ -171,14 +197,14 @@ export function Settings() {
           <div className="flex items-center gap-3 p-4">
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-medium">Load sample data</span>
-              <span className="block text-[12.5px] text-muted">Adds the sample dealership: leads, deals, cars, appointments, tasks and messages. Everything else is replaced.</span>
+              <span className="block text-[12.5px] text-muted">Adds the full sample dealership: 18 leads, 14 cars, companies, deals, appointments, notes, tasks, messages, reviews, vendors, work orders, auction buys and automations. Everything else is replaced. The booking link stays live.</span>
             </span>
             <Button onClick={() => setConfirm('reset')}>Load</Button>
           </div>
           <div className="flex items-center gap-3 p-4">
             <span className="min-w-0 flex-1">
               <span className="block text-[13.5px] font-medium">Clear workspace</span>
-              <span className="block text-[12.5px] text-muted">Deletes every record and file. This cannot be undone.</span>
+              <span className="block text-[12.5px] text-muted">Deletes every lead, company, deal, car, message, note, task, file, AI record, reminder, appointment, review, vendor, work order, auction buy and automation. The workspace stays empty. The booking link stays live.</span>
             </span>
             <Button variant="danger" onClick={() => setConfirm('clear')}>
               Clear
@@ -193,7 +219,7 @@ export function Settings() {
         onConfirm={() => reset.mutate(undefined)}
         loading={reset.isPending}
         title="Load sample data?"
-        description="Everything in the workspace is replaced with the sample leads, deals, cars, appointments, tasks and messages."
+        description="Everything in the workspace is replaced with the sample data: 18 leads, 14 cars, companies, deals, appointments, notes, tasks, messages, reviews, vendors, work orders, auction buys and automations. The booking link stays live."
         confirmLabel="Load sample data"
       />
       <ConfirmDialog
@@ -202,7 +228,7 @@ export function Settings() {
         onConfirm={() => clear.mutate(undefined)}
         loading={clear.isPending}
         title="Clear the workspace?"
-        description="Every contact, company, deal, task, note and file is deleted."
+        description="Every lead, company, deal, car, message, note, task, file, AI record, reminder, appointment, review, vendor, work order, auction buy and automation is deleted. The workspace stays empty. The booking link stays live. This cannot be undone."
         confirmLabel="Clear everything"
       />
     </div>

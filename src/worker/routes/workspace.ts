@@ -58,13 +58,13 @@ workspace.patch('/workspace', async (c) => {
 workspace.post('/workspace/reset', async (c) => {
   const db = c.get('db')
   const owner = c.get('user').sub
-  await clearWorkspace(db, owner)
+  await clearWorkspace(db, owner, c.env.FILES)
   await seedWorkspace(db, owner)
   return privateJson(c, { ok: true })
 })
 
 workspace.delete('/workspace/data', async (c) => {
-  await clearWorkspace(c.get('db'), c.get('user').sub)
+  await clearWorkspace(c.get('db'), c.get('user').sub, c.env.FILES)
   return privateJson(c, { ok: true })
 })
 
