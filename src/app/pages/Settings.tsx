@@ -41,7 +41,7 @@ export function Settings() {
   const reset = useApiMutation(() => api('/workspace/reset', { method: 'POST' }), ['me', 'overview', 'contacts', 'companies', 'deals', 'tasks', 'vehicles', 'inbox', 'appointments', 'automations', 'reviews'], {
     onSuccess: () => {
       setConfirm(null)
-      toast('Sample data restored')
+      toast('Sample data loaded')
     },
   })
   const clear = useApiMutation(() => api('/workspace/data', { method: 'DELETE' }), ['me', 'overview', 'contacts', 'companies', 'deals', 'tasks', 'vehicles', 'inbox', 'appointments', 'automations', 'reviews'], {
@@ -170,10 +170,10 @@ export function Settings() {
         <div className="mt-3 divide-y divide-line rounded-card border border-line">
           <div className="flex items-center gap-3 p-4">
             <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-medium">Restore sample data</span>
-              <span className="block text-[12.5px] text-muted">Replaces everything with the starter leads, deals, tasks and messages.</span>
+              <span className="block text-[13.5px] font-medium">Load sample data</span>
+              <span className="block text-[12.5px] text-muted">Adds the sample dealership: leads, deals, cars, appointments, tasks and messages. Everything else is replaced.</span>
             </span>
-            <Button onClick={() => setConfirm('reset')}>Restore</Button>
+            <Button onClick={() => setConfirm('reset')}>Load</Button>
           </div>
           <div className="flex items-center gap-3 p-4">
             <span className="min-w-0 flex-1">
@@ -192,9 +192,9 @@ export function Settings() {
         onClose={() => setConfirm(null)}
         onConfirm={() => reset.mutate(undefined)}
         loading={reset.isPending}
-        title="Restore sample data?"
-        description="Everything in the workspace is replaced with the starter data."
-        confirmLabel="Restore"
+        title="Load sample data?"
+        description="Everything in the workspace is replaced with the sample leads, deals, cars, appointments, tasks and messages."
+        confirmLabel="Load sample data"
       />
       <ConfirmDialog
         open={confirm === 'clear'}

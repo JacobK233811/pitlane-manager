@@ -272,17 +272,18 @@ Endpoints: `PATCH /api/workspace`, `POST /api/workspace/reset`, `DELETE
 /api/admin/demo/reset`.
 
 **What the owner does:** renames the workspace, changes the password, signs
-out, restores the sample data, or clears the workspace. An admin creates
+out, loads the sample data, or clears the workspace. An admin creates
 accounts, disables or enables them, changes roles, sets a password, deletes an
 account, and resets the shared demo.
 
-**What the system does:** requires a workspace name of 1–60 characters. Reset
-clears the CRM rows and seeds the sample dealership. Clear deletes the CRM rows
-in `clearWorkspace` (contacts, deals, tasks, activities, files, vehicles,
-appointments, reminders, conversations, messages, reviews, automations, auction
-purchases and vendor work). It does not delete the booking settings, the
-workspace row, or the AI agent's data. A password change signs out the other
-sessions. An admin cannot
+**What the system does:** requires a workspace name of 1–60 characters. Load
+sample data clears the CRM rows and seeds the sample dealership. Clear deletes
+the CRM rows in `clearWorkspace` (contacts, deals, tasks, activities, files,
+vehicles, appointments, reminders, conversations, messages, reviews,
+automations, auction purchases and vendor work) and sets `seeded_at` to the
+current time, so the next `/api/me` leaves the workspace empty. It does not
+delete the booking settings, the workspace row, or the AI agent's data. A
+password change signs out the other sessions. An admin cannot
 demote, disable or delete their own account, and the last active admin is
 protected. Deleting a user clears the workspace, the booking settings, the
 sessions, the workspace row and the user.
@@ -290,9 +291,6 @@ sessions, the workspace row and the user.
 **What can go wrong:**
 
 - Reset and clear cannot be undone. The confirmation says so.
-- **Clear does not stay clear.** `clearWorkspace` sets `seeded_at` to null. The
-  next `/api/me` sees null and seeds the sample data again. The clear button
-  therefore behaves like a reset after the next load.
 - Clear deletes the file rows but not the stored objects in R2. A contact
   delete does remove its stored files; a workspace clear does not.
 - Deleting a user also leaves their stored R2 objects behind, for the same
@@ -350,11 +348,11 @@ server checks the admin role; the plain password is never stored or logged.
 
 ## Test coverage today
 
-`bun test tests` runs 33 tests across four files: `tests/auth.test.ts`,
-`tests/booking.test.ts`, `tests/calculator.test.ts` and
-`tests/reminders.test.ts`. They cover the password hash and auth guard, the
+`bun test tests` runs 34 tests across five files: `tests/auth.test.ts`,
+`tests/booking.test.ts`, `tests/calculator.test.ts`, `tests/reminders.test.ts`
+and `tests/workspace.test.ts`. They cover the password hash and auth guard, the
 booking slot math and time zones, the reminder plan and labels, the reminder
 lifecycle against real SQLite (queue, release, no duplicate, reschedule,
-unread, delete), and the missed-call calculator. The route handlers and the
+unread, delete), the clear and reload rule, and the missed-call calculator. The route handlers and the
 React pages have no automated tests. They are checked by typecheck, the schema
 check and a manual run.

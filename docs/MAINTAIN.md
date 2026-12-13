@@ -44,10 +44,9 @@ creates the admin. On this workspace the demo login already exists:
 - To start from nothing, stop the server and delete `.wrangler/state`. This
   deletes every local account and every local row. It cannot be undone. Then
   start the server and use the setup form again.
-- Settings can restore the sample data. Do not use it as a backup: it replaces
-  the workspace and cannot be undone. Clear has a second surprise: it sets
-  `seeded_at` to null, so the next `/api/me` seeds the sample data again. Read
-  `docs/SPEC.md` section 7 before you use Clear.
+- Settings can load the sample data. Do not use it as a backup: it replaces
+  the workspace and cannot be undone. Clear leaves the workspace empty and does
+  not seed again; press Load sample data when you want the sample back.
 
 ### If `bun` is not found
 
@@ -75,7 +74,7 @@ bun run check:schema
 What good looks like:
 
 - `bun run typecheck` prints `$ tsc --noEmit` and nothing else. Exit code 0.
-- `bun test tests` prints 33 passing tests, 0 failing, and exits 0. Bun writes
+- `bun test tests` prints 34 passing tests, 0 failing, and exits 0. Bun writes
   test output to stderr. A clean exit code is the signal, not an empty screen.
 - `bun run check:schema` prints
   `Schema matches 5 migration file(s).` The number grows when you add a

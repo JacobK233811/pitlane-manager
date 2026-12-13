@@ -19,15 +19,14 @@ import type { DealStage, Me, Overview } from '../../shared/types'
 
 export const workspace = new Hono<AppContext>()
 
-async function ensureWorkspace(db: D1Database, owner: string, name: string) {
+export async function ensureWorkspace(db: D1Database, owner: string, name: string) {
   const row = await db.prepare(`SELECT name, seeded_at FROM workspaces WHERE owner_sub = ?`).bind(owner).first<{ name: string; seeded_at: number | null }>()
   if (row && row.seeded_at !== null) return row
   if (!row) {
     await db.prepare(`INSERT INTO workspaces (owner_sub, name, created_at) VALUES (?, ?, ?)`).bind(owner, name, now()).run()
   }
-  // A new workspace gets sample data so the product is furnished on first open.
-  // A seed that failed part-way leaves seeded_at null, so the next open retries
-  // instead of leaving an empty workspace for good.
+  // A null seeded_at means the demo workspace or a seed that failed part-way.
+  // A cleared workspace has a timestamp, so the next open leaves it empty.
   await seedWorkspace(db, owner)
   return { name: row?.name ?? name, seeded_at: now() }
 }

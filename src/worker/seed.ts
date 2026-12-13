@@ -253,6 +253,9 @@ const reviews = [
 
 export async function seedWorkspace(db: D1Database, owner: string) {
   const t = Date.now()
+  // Mark the workspace unseeded before the inserts. If a seed fails part-way,
+  // the next open retries instead of showing a half-filled workspace.
+  await db.prepare(`UPDATE workspaces SET seeded_at = NULL WHERE owner_sub = ?`).bind(owner).run()
   const statements: D1PreparedStatement[] = []
 
   const companyIds = companies.map(() => id())
@@ -723,5 +726,7 @@ export async function clearWorkspace(db: D1Database, owner: string) {
       db.prepare(`DELETE FROM ${table} WHERE owner_sub = ?`).bind(owner),
     ),
   )
-  await db.prepare(`UPDATE workspaces SET seeded_at = NULL WHERE owner_sub = ?`).bind(owner).run()
+  // Clear must stay clear. A non-null seeded_at tells the next /api/me that this
+  // workspace was already seeded, so it does not load the sample data again.
+  await db.prepare(`UPDATE workspaces SET seeded_at = ? WHERE owner_sub = ?`).bind(Date.now(), owner).run()
 }
