@@ -8,6 +8,7 @@ import { admin } from './routes/admin'
 import { ai } from './routes/ai'
 import { auctions } from './routes/auctions'
 import { authRoutes } from './routes/auth'
+import { booking, publicBooking } from './routes/booking'
 import { companies } from './routes/companies'
 import { contacts } from './routes/contacts'
 import { dealer } from './routes/dealer'
@@ -28,6 +29,10 @@ app.route('/api/auth', authRoutes)
 // session, and routes/widget.ts scopes every read and write to that key.
 app.route('/api/widget', widget)
 
+// Public: the booking page. A workspace's random token is the key; every read
+// and write is scoped to it, and it can only add one appointment per open slot.
+app.route('/api/public/booking', publicBooking)
+
 app.get('/api/health', (c) => c.json({ ok: true }))
 
 const api = new Hono<AppContext>()
@@ -35,6 +40,7 @@ const api = new Hono<AppContext>()
 api.use('*', requireDb, requireUser)
 api.route('/', workspace)
 api.route('/admin', admin)
+api.route('/booking', booking)
 api.route('/contacts', contacts)
 api.route('/companies', companies)
 api.route('/', dealer)

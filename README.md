@@ -34,7 +34,8 @@ Three ways in:
   page builds the amortization schedule: payment, interest, principal and
   balance for every month, with the balance left today.
 - **Appointments** — test drives, deliveries, service visits and calls, grouped
-  by day.
+  by day, with a public booking link that offers only real open times, books
+  the buyer and the car, and leaves a task to confirm.
 - **Automations** — speed-to-lead, reminders, no-show recovery, review
   requests and service reminders, with a visual step flow.
 - **AI receptionist (Jupiter)** — Jupiter is the agent on the website chat. It
@@ -130,7 +131,10 @@ host is localhost. On a public host the setup form needs `PITLANE_SETUP_TOKEN`.
 | `AI_API_KEY`, `AI_BASE_URL`, `AI_MODEL` | Jupiter's model. Any OpenAI-compatible endpoint. Without a key it answers from the knowledge base. |
 
 Keep the login in front of every host. `/api/*` answers `401` without a session,
-and every query is scoped by the session's user id.
+and every query is scoped by the session's user id. Two routes are public by
+design: the website widget (`/api/widget/*`, keyed) and the booking page
+(`/api/public/booking/*`, keyed by a random token). Both write only inside the
+workspace that the key names.
 
 `amplify.jsonc` holds the app name, the build commands and the backend switch.
 `amplify.local.json` and `.secrets/` are local-only and ignored by git.
@@ -149,8 +153,9 @@ one capacity unit, not a bigger server.
   hooks, `seed.ts` the dealership sample, `auth.ts` the sessions, roles and
   first-run setup, `pg.ts` the Postgres driver, `routes/*` the endpoints, with
   `auth.ts` and `admin.ts` holding login and the operator console, `dealer.ts`
-  the inbox, inventory, appointments, automations and reviews, `marketplace.ts`
-  the vendor network and work orders, and `auctions.ts` the purchases and loans.
+  the inbox, inventory, appointments, automations and reviews, `booking.ts` the
+  public booking page, `marketplace.ts` the vendor network and work orders, and
+  `auctions.ts` the purchases and loans.
 - `src/app/` is the React app. `components/ui.tsx` holds the primitives
   (buttons, inputs, dialogs, drawer, menus, toasts); `pages/*` the screens;
   `lib/api.ts` the data hooks (TanStack Query).
@@ -182,14 +187,17 @@ for data and R2 for files (`bun run build`, then `sites_deploy` with
 4. Give the demo link to anyone who should see the product: the demo login is on
    the sign-in page and needs no setup.
 
-Nothing on the site is public without a session: the Astro page only ships the
-app shell, and every read and write goes through `/api/*`, which checks the
-session cookie.
+Nothing on the site is public without a key or a session: the Astro page only
+ships the app shell, and every read and write goes through `/api/*`, which
+checks the session cookie. The only keyed exceptions are the website widget and
+the booking page, and each reaches one workspace only.
 
 ## Security notes
 
-Every `/api/*` route except `/api/auth/*` needs a session. Requests without one
-get `401`, and every query is scoped by the session's user id. Mutations must be
+Every `/api/*` route needs a session, except `/api/auth/*`, the keyed widget at
+`/api/widget/*` and the keyed booking page at `/api/public/booking/*`. Requests
+without one get `401`, and every query is scoped by the session's user id or the
+key. Mutations must be
 same-origin, and the auth forms check the browser's `Origin` too, so another
 site cannot create a session for you.
 

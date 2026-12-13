@@ -11,6 +11,7 @@ import { Jupiter } from './pages/Jupiter'
 import { Appointments } from './pages/Appointments'
 import { AuctionBuys } from './pages/AuctionBuys'
 import { Automations } from './pages/Automations'
+import { Booking } from './pages/Booking'
 import { Companies } from './pages/Companies'
 import { CompanyDetail } from './pages/CompanyDetail'
 import { ContactDetail } from './pages/ContactDetail'
@@ -99,9 +100,11 @@ export function App() {
     <QueryClientProvider client={client}>
       <ToastProvider>
         <BrowserRouter>
-          {/* Public: a dealer opens the calculator from a shared link. */}
+          {/* Public: a dealer opens the calculator from a shared link, and a
+              buyer opens the lot's booking page from another. */}
           <Routes>
             <Route path="calculator" element={<ValueCalculator />} />
+            <Route path="book/:token" element={<Booking />} />
             <Route path="*" element={<Gate />} />
           </Routes>
         </BrowserRouter>

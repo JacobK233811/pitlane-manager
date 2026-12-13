@@ -140,6 +140,7 @@ admin.delete('/users/:id', async (c) => {
   await clearWorkspace(db, target)
   await db.batch([
     db.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(target),
+    db.prepare(`DELETE FROM booking_settings WHERE owner_sub = ?`).bind(target),
     db.prepare(`DELETE FROM workspaces WHERE owner_sub = ?`).bind(target),
     db.prepare(`DELETE FROM users WHERE id = ?`).bind(target),
   ])

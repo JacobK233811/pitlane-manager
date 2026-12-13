@@ -1,6 +1,7 @@
 import type { MiddlewareHandler } from 'hono'
 
 import { monthlyPayment } from '../shared/loan'
+import type { BookingPage } from '../shared/types'
 import type { AppContext } from './env'
 
 // Schema lives with the Worker: D1 has no migration tool on Freebuff Sites, so
@@ -337,6 +338,22 @@ const SCHEMA = [
     created_at INTEGER NOT NULL
   )`,
   `CREATE INDEX IF NOT EXISTS ai_messages_session ON ai_messages(owner_sub, session_id, created_at)`,
+  // Public booking page: one link per workspace, the lot's open hours, and the
+  // slots the page offers. Appointments stay the single source of booked time.
+  `CREATE TABLE IF NOT EXISTS booking_settings (
+    owner_sub TEXT PRIMARY KEY,
+    token TEXT NOT NULL UNIQUE,
+    active INTEGER NOT NULL DEFAULT 1,
+    timezone TEXT NOT NULL DEFAULT 'America/New_York',
+    weekdays TEXT NOT NULL DEFAULT '[1,2,3,4,5,6]',
+    start_min INTEGER NOT NULL DEFAULT 540,
+    end_min INTEGER NOT NULL DEFAULT 1080,
+    slot_min INTEGER NOT NULL DEFAULT 45,
+    lead_min INTEGER NOT NULL DEFAULT 120,
+    days_ahead INTEGER NOT NULL DEFAULT 14,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+  )`,
 ]
 
 // Columns and data fixes for workspaces created by an earlier version. Each one
@@ -784,6 +801,30 @@ export const VENDOR_JOB_SELECT = `
   FROM vendor_jobs j
   LEFT JOIN vendors v ON v.id = j.vendor_id AND v.owner_sub = j.owner_sub
   LEFT JOIN vehicles veh ON veh.id = j.vehicle_id AND veh.owner_sub = j.owner_sub`
+
+export function mapBookingPage(r: Row): BookingPage {
+  let weekdays: number[] = []
+  try {
+    const parsed = JSON.parse((r.weekdays as string) || '[]')
+    if (Array.isArray(parsed)) {
+      weekdays = [...new Set(parsed.map(Number).filter((day) => Number.isInteger(day) && day >= 0 && day <= 6))].sort()
+    }
+  } catch {
+    weekdays = []
+  }
+  return {
+    token: r.token as string,
+    active: Number(r.active ?? 0) === 1,
+    timezone: (r.timezone as string) || 'America/New_York',
+    weekdays,
+    startMin: Number(r.start_min ?? 540),
+    endMin: Number(r.end_min ?? 1080),
+    slotMin: Number(r.slot_min ?? 45),
+    leadMin: Number(r.lead_min ?? 120),
+    daysAhead: Number(r.days_ahead ?? 14),
+    updatedAt: Number(r.updated_at),
+  }
+}
 
 export function mapAiAgent(r: Row) {
   const list = (value: unknown): string[] => {

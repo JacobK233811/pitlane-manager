@@ -188,6 +188,41 @@ export interface Appointment {
   createdAt: number
 }
 
+// Online booking: a public page that shows real open test-drive times.
+
+export interface BookingPage {
+  token: string
+  active: boolean
+  timezone: string
+  weekdays: number[]
+  startMin: number
+  endMin: number
+  slotMin: number
+  leadMin: number
+  daysAhead: number
+  updatedAt: number
+}
+
+export interface BookingDay {
+  /** YYYY-MM-DD in the booking page's time zone. */
+  date: string
+  slots: number[]
+}
+
+export interface BookingVehicle {
+  id: string
+  label: string
+  price: number
+}
+
+export interface PublicBookingPage {
+  businessName: string
+  timezone: string
+  slotMin: number
+  days: BookingDay[]
+  vehicles: BookingVehicle[]
+}
+
 // Automations
 
 export type AutomationTrigger =

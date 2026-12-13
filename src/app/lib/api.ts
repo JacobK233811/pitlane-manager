@@ -4,6 +4,7 @@ import type { AdminUser, AuthStatus } from '../../shared/auth'
 import type {
   Activity,
   AiAgent,
+  BookingPage,
   AiMessage,
   AiSession,
   AiSetup,
@@ -167,6 +168,13 @@ export const useVehicles = (query: { q?: string; status?: string } = {}) =>
 export const useAppointments = () => useQuery({ queryKey: ['appointments'], queryFn: () => api<{ items: Appointment[] }>('/appointments') })
 
 export const useAutomations = () => useQuery({ queryKey: ['automations'], queryFn: () => api<{ items: Automation[] }>('/automations') })
+
+export const useBookingPage = (enabled = true) =>
+  useQuery({
+    queryKey: ['booking-page'],
+    queryFn: () => api<{ booking: BookingPage | null }>('/booking'),
+    enabled,
+  })
 
 // AI receptionist
 

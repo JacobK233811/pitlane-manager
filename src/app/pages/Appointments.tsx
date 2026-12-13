@@ -1,4 +1,4 @@
-import { Calendar, Car, KeyRound, MoreHorizontal, Pencil, Phone, Plus, Trash2, Wrench } from 'lucide-react'
+import { Calendar, Car, Copy, ExternalLink, Globe, KeyRound, MoreHorizontal, Pencil, Phone, Plus, Trash2, Wrench } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
@@ -7,6 +7,7 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
   ConfirmDialog,
   Dialog,
   EmptyState,
@@ -20,9 +21,18 @@ import {
   useFieldId,
   useToast,
 } from '../components/ui'
-import { api, useApiMutation, useAppointments, useContacts, useVehicles } from '../lib/api'
+import { api, useApiMutation, useAppointments, useBookingPage, useContacts, useVehicles } from '../lib/api'
 import { cx } from '../lib/cx'
-import type { Appointment, AppointmentKind, AppointmentStatus } from '../../shared/types'
+import {
+  BOOKING_DEFAULTS,
+  LEAD_OPTIONS,
+  SLOT_OPTIONS,
+  TIMEZONE_OPTIONS,
+  WEEKDAY_LABELS,
+  minuteLabel,
+  timezoneLabel,
+} from '../../shared/booking'
+import type { Appointment, AppointmentKind, AppointmentStatus, BookingPage } from '../../shared/types'
 
 const DAY = 86_400_000
 
@@ -65,6 +75,7 @@ export function Appointments() {
   const [editing, setEditing] = useState<Appointment | null>(null)
   const [deleting, setDeleting] = useState<Appointment | null>(null)
   const [showPast, setShowPast] = useState(false)
+  const [bookingOpen, setBookingOpen] = useState(false)
 
   const items = data?.items ?? []
   const today = startOfDay()
@@ -112,10 +123,16 @@ export function Appointments() {
         title="Appointments"
         subtitle={data ? `${weekItems.length} scheduled this week` : undefined}
         actions={
-          <Button variant="primary" onClick={() => setCreating(true)}>
-            <Plus />
-            New appointment
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button onClick={() => setBookingOpen(true)}>
+              <Globe />
+              Booking link
+            </Button>
+            <Button variant="primary" onClick={() => setCreating(true)}>
+              <Plus />
+              New appointment
+            </Button>
+          </div>
         }
       />
 
@@ -210,6 +227,7 @@ export function Appointments() {
 
       <AppointmentForm open={creating} onClose={() => setCreating(false)} />
       <AppointmentForm open={editing !== null} initial={editing ?? undefined} onClose={() => setEditing(null)} />
+      <BookingDialog open={bookingOpen} onClose={() => setBookingOpen(false)} />
       <ConfirmDialog
         open={deleting !== null}
         onClose={() => setDeleting(null)}
@@ -450,6 +468,269 @@ function AppointmentForm({ open, onClose, initial }: { open: boolean; onClose: (
         </Field>
         {(error || save.error?.message) && <p className="text-[13px] text-danger">{error || save.error?.message}</p>}
       </form>
+    </Dialog>
+  )
+}
+
+// Online booking: a public link that shows the lot's real open test-drive
+// times. A booking lands in this list as a scheduled appointment, with a lead
+// and a task to confirm.
+
+interface BookingDraft {
+  active: boolean
+  timezone: string
+  weekdays: number[]
+  startMin: number
+  endMin: number
+  slotMin: number
+  leadMin: number
+  daysAhead: number
+}
+
+const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0]
+const TIME_CHOICES = Array.from({ length: 37 }, (_, index) => 6 * 60 + index * 30)
+const START_CHOICES = TIME_CHOICES.filter((minute) => minute < 24 * 60)
+
+function browserTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || BOOKING_DEFAULTS.timezone
+  } catch {
+    return BOOKING_DEFAULTS.timezone
+  }
+}
+
+function draftFromBooking(booking: BookingPage | null): BookingDraft {
+  if (!booking) {
+    return {
+      active: true,
+      timezone: browserTimezone(),
+      weekdays: [...BOOKING_DEFAULTS.weekdays],
+      startMin: BOOKING_DEFAULTS.startMin,
+      endMin: BOOKING_DEFAULTS.endMin,
+      slotMin: BOOKING_DEFAULTS.slotMin,
+      leadMin: BOOKING_DEFAULTS.leadMin,
+      daysAhead: BOOKING_DEFAULTS.daysAhead,
+    }
+  }
+  return {
+    active: booking.active,
+    timezone: booking.timezone,
+    weekdays: booking.weekdays,
+    startMin: booking.startMin,
+    endMin: booking.endMin,
+    slotMin: booking.slotMin,
+    leadMin: booking.leadMin,
+    daysAhead: booking.daysAhead,
+  }
+}
+
+function leadLabel(minutes: number): string {
+  if (minutes === 0) return 'Any time, even now'
+  if (minutes < 60) return `${minutes} minutes`
+  if (minutes < 1440) return `${Math.round(minutes / 60)} hour${minutes >= 120 ? 's' : ''}`
+  const days = Math.round(minutes / 1440)
+  return `${days} day${days === 1 ? '' : 's'}`
+}
+
+function BookingDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const toast = useToast()
+  const { data, isLoading } = useBookingPage(open)
+  const booking = data?.booking ?? null
+  const [draft, setDraft] = useState<BookingDraft>(() => draftFromBooking(null))
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (!open) return
+    setDraft(draftFromBooking(data?.booking ?? null))
+    setError('')
+  }, [open, data?.booking?.token, data?.booking?.updatedAt])
+
+  const save = useApiMutation<BookingDraft, { booking: BookingPage }>(
+    (input) => api<{ booking: BookingPage }>('/booking', { method: 'PUT', json: input }),
+    ['booking-page'],
+    {
+      onSuccess: (result) => {
+        setDraft(draftFromBooking(result.booking))
+        toast(booking ? 'Booking page saved' : 'Booking link is live')
+      },
+    },
+  )
+
+  const update = <K extends keyof BookingDraft>(key: K, value: BookingDraft[K]) =>
+    setDraft((current) => ({ ...current, [key]: value }))
+
+  const link = booking && typeof window !== 'undefined' ? `${window.location.origin}/book/${booking.token}` : ''
+  const zoneChoices = [...new Set<string>([draft.timezone, ...TIMEZONE_OPTIONS])]
+  const startChoices = START_CHOICES.includes(draft.startMin) ? START_CHOICES : [...START_CHOICES, draft.startMin].sort((a, b) => a - b)
+  const endChoices = TIME_CHOICES.includes(draft.endMin) ? TIME_CHOICES : [...TIME_CHOICES, draft.endMin].sort((a, b) => a - b)
+  const leadChoices = [...new Set<number>([...LEAD_OPTIONS, draft.leadMin])].sort((a, b) => a - b)
+
+  function copyLink() {
+    if (!link) return
+    void navigator.clipboard.writeText(link).then(
+      () => toast('Booking link copied'),
+      () => toast('Copy failed. Select the link by hand.', 'danger'),
+    )
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    if (!draft.weekdays.length) {
+      setError('Pick at least one day for test drives.')
+      return
+    }
+    setError('')
+    save.mutate(draft)
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title="Booking link"
+      description="A public page with your real open test-drive times."
+      width={560}
+      footer={
+        <>
+          <Button onClick={onClose}>Close</Button>
+          <Button variant="primary" type="submit" form="booking-form" loading={save.isPending}>
+            {booking ? 'Save settings' : 'Create booking link'}
+          </Button>
+        </>
+      }
+    >
+      {isLoading ? (
+        <div className="flex flex-col gap-3">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <Skeleton key={index} className="h-16 rounded-card" />
+          ))}
+        </div>
+      ) : (
+        <form id="booking-form" onSubmit={submit} className="grid gap-5">
+          {booking ? (
+            <div className="rounded-card border border-line bg-surface-2/40 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[12.5px] font-medium text-muted">Send this link to buyers</p>
+                <Badge tone={booking.active ? 'success' : 'neutral'} dot>
+                  {booking.active ? 'Open' : 'Closed'}
+                </Badge>
+              </div>
+              <p className="mt-2 truncate rounded-control bg-surface px-3 py-2 font-mono text-[12px] text-muted">{link}</p>
+              <div className="mt-2 flex items-center gap-2">
+                <Button size="sm" onClick={copyLink}>
+                  <Copy />
+                  Copy link
+                </Button>
+                <Button size="sm" onClick={() => window.open(link, '_blank', 'noopener,noreferrer')}>
+                  <ExternalLink />
+                  Open page
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <p className="rounded-control bg-accent-soft/50 px-3 py-2 text-[12.5px] text-fg">
+              Create the link once. Set your open hours, then send it to buyers or add it to your site.
+            </p>
+          )}
+
+          <label className="flex items-start gap-2.5 rounded-control border border-line bg-surface px-3 py-2.5">
+            <Checkbox checked={draft.active} onChange={(event) => update('active', event.target.checked)} className="mt-0.5" />
+            <span>
+              <span className="block text-[13px] font-medium">Take bookings from the page</span>
+              <span className="mt-0.5 block text-[12px] text-muted">When this is off, the link says the page is closed.</span>
+            </span>
+          </label>
+
+          <div>
+            <p className="text-[13px] font-medium text-fg">Days you take test drives</p>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {WEEKDAY_ORDER.map((day) => {
+                const on = draft.weekdays.includes(day)
+                return (
+                  <button
+                    key={day}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() =>
+                      update('weekdays', on ? draft.weekdays.filter((value) => value !== day) : [...draft.weekdays, day].sort())
+                    }
+                    className={cx(
+                      'h-8 rounded-tile border px-2.5 text-[12.5px] font-medium transition-colors',
+                      on ? 'border-fg bg-fg text-white' : 'border-line-strong bg-surface text-muted hover:bg-surface-2',
+                    )}
+                  >
+                    {WEEKDAY_LABELS[day]}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Open from">
+              <FieldSelect value={draft.startMin} onChange={(event) => update('startMin', Number(event.target.value))}>
+                {startChoices.map((minute) => (
+                  <option key={minute} value={minute}>
+                    {minuteLabel(minute)}
+                  </option>
+                ))}
+              </FieldSelect>
+            </Field>
+            <Field label="Close at">
+              <FieldSelect value={draft.endMin} onChange={(event) => update('endMin', Number(event.target.value))}>
+                {endChoices.map((minute) => (
+                  <option key={minute} value={minute}>
+                    {minuteLabel(minute)}
+                  </option>
+                ))}
+              </FieldSelect>
+            </Field>
+            <Field label="One appointment is" hint="The page offers slots of this length.">
+              <FieldSelect value={draft.slotMin} onChange={(event) => update('slotMin', Number(event.target.value))}>
+                {SLOT_OPTIONS.map((minutes) => (
+                  <option key={minutes} value={minutes}>
+                    {minutes} min
+                  </option>
+                ))}
+              </FieldSelect>
+            </Field>
+            <Field label="Show days ahead" hint="How far the link looks forward.">
+              <FieldInput
+                type="number"
+                min={1}
+                max={60}
+                value={draft.daysAhead}
+                onChange={(event) => update('daysAhead', Math.max(1, Math.min(60, Number(event.target.value) || 1)))}
+              />
+            </Field>
+            <Field label="Notice needed">
+              <FieldSelect value={draft.leadMin} onChange={(event) => update('leadMin', Number(event.target.value))}>
+                {leadChoices.map((minutes) => (
+                  <option key={minutes} value={minutes}>
+                    {leadLabel(minutes)}
+                  </option>
+                ))}
+              </FieldSelect>
+            </Field>
+            <Field label="Time zone" hint={`Times show as ${timezoneLabel(draft.timezone)}.`}>
+              <FieldSelect value={draft.timezone} onChange={(event) => update('timezone', event.target.value)}>
+                {zoneChoices.map((zone) => (
+                  <option key={zone} value={zone}>
+                    {zone.replace(/_/g, ' ')}
+                  </option>
+                ))}
+              </FieldSelect>
+            </Field>
+          </div>
+
+          <p className="text-[12px] leading-relaxed text-muted">
+            A booking lands here as scheduled. It also opens a lead and a task to confirm the time, so nothing is promised
+            until someone calls the buyer back.
+          </p>
+
+          {(error || save.error?.message) && <p className="text-[13px] text-danger">{error || save.error?.message}</p>}
+        </form>
+      )}
     </Dialog>
   )
 }

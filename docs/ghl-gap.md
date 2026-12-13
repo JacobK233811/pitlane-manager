@@ -22,7 +22,7 @@ provider, so nobody cancels a plan and then finds the phone is dead.
 | Stop phrases ("bye") and handover phrases ("human", "manager") | none | built |
 | Knowledge base: rich text and FAQ entries | none | built (text and FAQ, per workspace) |
 | Knowledge base from a URL crawl | none | not built; paste the text instead |
-| Appointment booking on a calendar | appointments exist | booking intent moves the deal to Appointment and leaves a confirm task |
+| Appointment booking on a calendar | appointments exist | built: a public page shows real open test-drive times, books the lead and the car, and leaves a confirm task |
 | Trigger a workflow after booking | automations exist | booking request leaves a task; no automatic sequence fire |
 | Update contact fields from the chat | contact fields exist | name, phone and email are captured into a new lead |
 | Human handover: agent stops, a person takes the chat | none | built: status, task, human replies in the same chat |
@@ -69,6 +69,12 @@ provider, so nobody cancels a plan and then finds the phone is dead.
 - **Follow-ups.** Up to five nudges with a delay each. They are sent when the
   conversation is read after the delay, so no scheduler is needed.
 - **Test console.** `/api/ai/test` runs the same engine and stores nothing.
+- **Online booking.** Each workspace has one public booking link. The owner
+  sets the open days and hours in the lot's time zone. The page offers only
+  slots that do not overlap an appointment, a booked slot is written with a
+  guard against a double booking, and the buyer becomes a lead with a deal at
+  Appointment set and a task to confirm. Nothing leaves Pitlane, so no calendar
+  provider is needed.
 
 ## What still needs a third party
 
@@ -83,8 +89,9 @@ These are real gaps. Do not cancel GHL for these until they are covered.
    what was sent; it does not hand a message to a carrier.
 3. **Instagram, Facebook and WhatsApp.** Each needs its own app review and
    token.
-4. **Calendar availability and booking links.** The agent captures the request
-   and a person confirms. GHL books into a live calendar.
+4. **Calendar sync and one calendar per salesperson.** Pitlane has its own live
+   booking page and calendar. It does not read Google or Outlook free/busy, and
+   it keeps one calendar per workspace, not one per salesperson.
 5. **A crawl of a website URL.** Paste the text today; a crawler is a small
    job on top of the knowledge table.
 6. **A phone agent that runs the calculator on a live call.** The third video
