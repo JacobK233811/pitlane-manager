@@ -1,14 +1,75 @@
-# Onboarding demo
+# Demo videos
+
+Two real runs of the app. Both are 1280x720, have a title card and captions,
+and are built by the scripts in this folder. Do not hand-edit the videos.
+
+## Booking and reminders
+
+`booking-and-reminders.mp4` is **1 minute 37 seconds** (97.1 s, 0.90 MB).
+
+What it shows:
+
+1. A dealer signs in to a fresh workspace.
+2. **Appointments → Booking link.** The link is already on screen. The dealer
+   sets open from 10:00 AM, close at 5:00 PM, and the reminder to 2 days before,
+   then saves.
+3. **The public page** opens at `/book/<token>`. The dealer picks the first open
+   slot, enters Jordan Blake with a phone and email, and books. The page says
+   "You are booked".
+4. **Appointments.** The new 10:00 AM row shows Jordan, Test drive, and a
+   reminder bell for the due time. The reminder waits in the app.
+5. **Inbox.** The first look at the inbox releases the reminder. The new thread
+   shows the message: "Hi Jordan, this is a reminder about your test drive at
+   Northgate Auto on Mon, Dec 14, 10:00 AM. Reply here if you need a different
+   time."
+6. **Leads** shows Jordan Blake as a new lead. **Pipeline** shows the deal at
+   Appointment set. **Tasks** shows "Confirm the online test drive with Jordan
+   Blake."
+7. It ends on the calendar with the new appointment.
+
+The reminder is due at once because the drive is inside the two-day window.
+That is the same path a booking gets when it is made inside the lead time.
+
+### Record it again
+
+1. Start the app on port 5180:
+   `bun run dev -- --host 127.0.0.1 --port 5180`
+2. Run the recorder with the admin login. The script uses the admin to create a
+   temporary workspace, records, and deletes the workspace again:
+
+   ```sh
+   PITLANE_ADMIN_EMAIL=you@example.com PITLANE_ADMIN_PASSWORD=... bun run demo:booking-reminders
+   ```
+
+3. Read the length and size in the output, then check
+   `docs/demo/booking-and-reminders.mp4`.
+
+The script drives Microsoft Edge through Playwright. Set
+`DEMO_BROWSER=chrome` to use Chrome. It uses a temporary workspace, so the
+shared sample workspace is untouched, and only the demo booking has a reminder.
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `DEMO_BASE_URL` | `http://127.0.0.1:5180` | The app to record. |
+| `DEMO_EMAIL` | `booking-demo@example.com` | The temporary account. |
+| `DEMO_PASSWORD` | `demo-booking-1` | Its password. |
+| `DEMO_BROWSER` | `msedge` | `chrome` or `msedge`. |
+| `PITLANE_ADMIN_EMAIL` | empty | Admin login for setup and cleanup. Required. |
+| `PITLANE_ADMIN_PASSWORD` | empty | Admin password. Required. |
+
+If the run fails, the script prints `Recording failed: ...` and
+`Last frame: <path>`. No MP4 is written. Open the frame, fix the step, and run
+it again. The temporary account is removed in the same run.
+
+## Onboarding
 
 `onboarding.mp4` is a single screen recording of a new customer joining
 Pitlane CRM: create the account, add the first lead, land on the dashboard.
-It is 1280x720 and about a minute long. Captions run along the bottom, and a
-title card says "Pitlane CRM — onboarding".
+It is about a minute long. A title card says "Pitlane CRM — onboarding".
 
-`record-onboarding.mjs` rebuilds the file with a real run of the app. Do not
-hand-edit the video.
+`record-onboarding.mjs` rebuilds the file with a real run of the app.
 
-## Record it again
+### Record it again
 
 1. Install the tools once: `bun install`.
 2. Start the app on port 5180: `bun run dev -- --port 5180`.
@@ -22,26 +83,17 @@ hand-edit the video.
    PITLANE_ADMIN_EMAIL=you@example.com PITLANE_ADMIN_PASSWORD=... bun run demo:onboarding
    ```
 
-   Without the admin values, set a new `DEMO_EMAIL` for each run instead:
+   Without the admin values, set a new `DEMO_EMAIL` for each run:
 
    ```sh
    DEMO_EMAIL=maya.chen+2@alderauto.example bun run demo:onboarding
    ```
-5. Read the length and size in the output, then check the new
+5. Read the length and size in the output, then check
    `docs/demo/onboarding.mp4`.
 
-The script drives Microsoft Edge through Playwright, which is installed on
-Windows. Set `DEMO_BROWSER=chrome` to use Chrome instead. It writes
-`docs/demo/onboarding.mp4` and prints the length and size.
-
-## Test accounts
-
-The video signs up with `maya.chen@alderauto.example` and the password
-`demo-onboarding-1`. With the admin values above, the script deletes that
-account before each run. All names, emails and phone numbers in the video are
-made up.
-
-## Settings
+The onboarding script uses `maya.chen@alderauto.example` and the password
+`demo-onboarding-1`. With the admin values, it deletes that account before each
+run. All names, emails and phone numbers in both videos are made up.
 
 | Variable | Default | What it does |
 | --- | --- | --- |
@@ -50,7 +102,7 @@ made up.
 | `DEMO_PASSWORD` | `demo-onboarding-1` | The signup password. |
 | `DEMO_BROWSER` | `msedge` | `chrome` or `msedge`. |
 | `PITLANE_ADMIN_EMAIL` | empty | Admin login for cleanup. |
-| `PITLANE_ADMIN_PASSWORD` | empty | Admin password for cleanup. |
+| `PITLANE_ADMIN_PASSWORD` | empty | Admin password. |
 
 If the run fails, the script saves the last frame to a `failure.png` file in
 the system temp folder and prints the path.

@@ -10,6 +10,7 @@
     "build:astro": "astro build",
     "check:schema": "node scripts/generate-migration.mjs --check",
     "demo:onboarding": "node docs/demo/record-onboarding.mjs",
+    "demo:booking-reminders": "node docs/demo/record-booking-reminders.mjs",
     "typecheck": "tsc --noEmit",
     "test": "bun test tests"
   },
