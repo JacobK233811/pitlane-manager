@@ -22,7 +22,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import ffmpegInstaller from '@ffmpeg-installer/ffmpeg'
-import { chromium } from 'playwright-core'
+import { caption, click, fill, hud, launch, labelPattern, titleCard, tour, wait } from './hud.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '../..')
@@ -36,7 +36,6 @@ const outFile = path.join(here, 'onboarding.mp4')
 const rawDir = path.join(tmpdir(), `pitlane-demo-${Date.now()}`)
 const failureShot = path.join(tmpdir(), 'pitlane-demo-failure.png')
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const log = (line) => console.log(line)
 
 // One admin call before recording keeps the run repeatable: the signup email
@@ -62,179 +61,8 @@ async function removeTestAccount() {
   log(`Removed the old test account ${email}.`)
 }
 
-// The HUD lives outside #root, so it survives the app's re-renders. A full
-// page load (the signup form does one) runs this script again.
-const hud = () => {
-  const mount = () => {
-    if (document.getElementById('__demo_caption')) return
-    const style = document.createElement('style')
-    style.textContent = `
-      #__demo_caption {
-        position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
-        z-index: 2147483646; pointer-events: none;
-        display: flex; align-items: center; gap: 8px;
-        max-width: min(680px, calc(100vw - 48px));
-        padding: 10px 18px; border-radius: 999px;
-        background: rgb(18 18 22 / 0.9); color: #fff;
-        font: 500 13.5px/1.35 Inter, system-ui, -apple-system, sans-serif;
-        letter-spacing: 0.005em; box-shadow: 0 8px 28px rgb(0 0 0 / 0.22);
-        corner-shape: round; opacity: 0; transition: opacity .28s ease;
-      }
-      #__demo_caption.on { opacity: 1; }
-      #__demo_caption::before {
-        content: ""; width: 6px; height: 6px; border-radius: 50%;
-        background: #8f8bff; flex: none;
-      }
-      #__demo_cursor {
-        position: fixed; left: 0; top: 0; width: 18px; height: 18px;
-        margin: -9px 0 0 -9px; border-radius: 50%;
-        background: rgb(20 20 24 / 0.82); border: 2px solid #fff;
-        box-shadow: 0 2px 10px rgb(0 0 0 / 0.35); corner-shape: round;
-        z-index: 2147483647; pointer-events: none;
-        transition: transform .06s linear, width .12s ease, height .12s ease, margin .12s ease;
-      }
-      #__demo_cursor.down { width: 14px; height: 14px; margin: -7px 0 0 -7px; }
-      #__demo_title {
-        position: fixed; inset: 0; z-index: 2147483647; pointer-events: none;
-        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-        background: #0a0a0c; color: #fff; transition: opacity .55s ease;
-        font-family: Inter, system-ui, -apple-system, sans-serif;
-      }
-      #__demo_title h1 { margin: 0; font-size: 44px; font-weight: 600; letter-spacing: -0.03em; corner-shape: round; }
-      #__demo_title p { margin: 0; font-size: 15px; color: rgb(255 255 255 / 0.62); }
-      #__demo_title .mark {
-        width: 34px; height: 34px; border-radius: 10px; background: #fff;
-        display: grid; place-items: center; margin-bottom: 4px;
-      }
-      #__demo_title .mark svg { width: 20px; height: 20px; }
-    `
-    document.head.appendChild(style)
-
-    const caption = document.createElement('div')
-    caption.id = '__demo_caption'
-    document.body.appendChild(caption)
-
-    const cursor = document.createElement('div')
-    cursor.id = '__demo_cursor'
-    cursor.style.transform = 'translate(640px, 400px)'
-    document.body.appendChild(cursor)
-
-    document.addEventListener('mousemove', (event) => {
-      cursor.style.transform = `translate(${event.clientX}px, ${event.clientY}px)`
-    })
-    document.addEventListener('mousedown', () => cursor.classList.add('down'))
-    document.addEventListener('mouseup', () => cursor.classList.remove('down'))
-  }
-  if (document.body) mount()
-  else document.addEventListener('DOMContentLoaded', mount)
-}
-
-async function caption(page, text) {
-  await page.evaluate((value) => {
-    const el = document.getElementById('__demo_caption')
-    if (!el) return
-    el.textContent = value
-    el.classList.add('on')
-  }, text)
-}
-
-async function titleCard(page) {
-  await page.evaluate(() => {
-    if (document.getElementById('__demo_title')) return
-    const card = document.createElement('div')
-    card.id = '__demo_title'
-    card.innerHTML = `
-      <div class="mark">
-        <svg viewBox="0 0 24 24" fill="#111" aria-hidden="true">
-          <circle cx="9" cy="9" r="3.2" />
-          <path d="M3.5 19c.8-3.6 3.2-5.5 5.5-5.5s4.7 1.9 5.5 5.5z" />
-          <circle cx="17" cy="8" r="2.2" />
-          <path d="M14 14.5c.5-2 1.8-3 3-3s2.5 1 3 3z" />
-        </svg>
-      </div>
-      <h1>Pitlane CRM &mdash; onboarding</h1>
-      <p>Create an account, add your first lead, land on the dashboard.</p>
-    `
-    document.body.appendChild(card)
-  })
-  await wait(3800)
-  await page.evaluate(() => {
-    const card = document.getElementById('__demo_title')
-    if (!card) return
-    card.style.opacity = '0'
-    setTimeout(() => card.remove(), 700)
-  })
-  await wait(750)
-}
-
-async function moveTo(page, locator) {
-  const box = await locator.boundingBox()
-  if (!box) return
-  const x = box.x + box.width / 2
-  const y = box.y + box.height / 2
-  const current = await page.evaluate(() => {
-    const dot = document.getElementById('__demo_cursor')
-    if (!dot) return { x: 640, y: 400 }
-    const found = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(dot.style.transform)
-    return found ? { x: Number(found[1]), y: Number(found[2]) } : { x: 640, y: 400 }
-  })
-  const steps = 14
-  for (let i = 1; i <= steps; i += 1) {
-    await page.mouse.move(current.x + ((x - current.x) * i) / steps, current.y + ((y - current.y) * i) / steps)
-    await wait(18)
-  }
-  await wait(140)
-}
-
-async function click(page, locator) {
-  await moveTo(page, locator)
-  await locator.click()
-}
-
-// A slow pass over some labels, so the viewer can read the screen.
-async function tour(page, labels) {
-  for (const label of labels) {
-    const el = page.getByText(label, { exact: true }).first()
-    if (await el.count()) {
-      await moveTo(page, el)
-      await wait(520)
-    }
-  }
-}
-
-async function type(page, locator, text) {
-  await click(page, locator)
-  await locator.pressSequentially(text, { delay: 72 })
-  await wait(180)
-}
-
-// A Field label can include its hint in the accessible name, so match the
-// start of the name.
-const labelPattern = (label) => new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
-
-async function fill(page, label, text) {
-  await type(page, page.getByLabel(labelPattern(label)), text)
-}
-
-async function launch() {
-  const channels = channel === 'chrome' ? ['chrome'] : ['msedge', 'chrome']
-  for (const name of channels) {
-    try {
-      const browser = await chromium.launch({ channel: name, headless: true })
-      log(`Browser: ${name}`)
-      return browser
-    } catch {
-      log(`Browser ${name} is not available.`)
-    }
-  }
-  try {
-    const browser = await chromium.launch({ headless: true })
-    log('Browser: bundled Chromium')
-    return browser
-  } catch {
-    throw new Error('No browser found. Install Chrome or Microsoft Edge, or run: bun x playwright install chromium')
-  }
-}
+// The HUD, title card, cursor and input helpers are shared with the booking
+// recorder in ./hud.mjs.
 
 async function run() {
   // Do not show a frame from an earlier failed run in this run's error.
@@ -242,7 +70,7 @@ async function run() {
   await removeTestAccount()
   mkdirSync(rawDir, { recursive: true })
 
-  const browser = await launch()
+  const browser = await launch(channel)
   const context = await browser.newContext({
     viewport: { width: 1280, height: 720 },
     deviceScaleFactor: 1,
@@ -258,7 +86,7 @@ async function run() {
   try {
     log('1/5 Title card')
     await page.goto('about:blank')
-    await titleCard(page)
+    await titleCard(page, 'Pitlane CRM — onboarding', 'Create an account, add your first lead, land on the dashboard.', 3800)
 
     await page.goto(base, { waitUntil: 'networkidle' })
     await page.getByText('Sign in to your desk').waitFor()

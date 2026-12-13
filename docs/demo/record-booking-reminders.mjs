@@ -15,7 +15,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import ffmpegInstaller from '@ffmpeg-installer/ffmpeg'
-import { chromium } from 'playwright-core'
+import { caption, click, fill, hud, launch, moveTo, titleCard, wait } from './hud.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(here, '../..')
@@ -30,7 +30,6 @@ const rawDir = path.join(tmpdir(), `pitlane-booking-demo-${Date.now()}`)
 const shotDir = path.join(tmpdir(), `pitlane-booking-shots-${Date.now()}`)
 const failureShot = path.join(tmpdir(), 'pitlane-booking-failure.png')
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 const log = (line) => console.log(line)
 
 async function api(pathname, { method = 'GET', body, cookie } = {}) {
@@ -75,164 +74,11 @@ async function removeTestAccount(cookie) {
   log(`Removed the old test account ${email}.`)
 }
 
-// The HUD lives outside #root, so it survives the app's re-renders.
-const hud = () => {
-  const mount = () => {
-    if (document.getElementById('__demo_caption')) return
-    const style = document.createElement('style')
-    style.textContent = `
-      #__demo_caption {
-        position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%);
-        z-index: 2147483646; pointer-events: none;
-        display: flex; align-items: center; gap: 8px;
-        max-width: min(720px, calc(100vw - 48px));
-        padding: 10px 18px; border-radius: 999px;
-        background: rgb(18 18 22 / 0.9); color: #fff;
-        font: 500 13.5px/1.35 Inter, system-ui, -apple-system, sans-serif;
-        letter-spacing: 0.005em; box-shadow: 0 8px 28px rgb(0 0 0 / 0.22);
-        opacity: 0; transition: opacity .28s ease;
-      }
-      #__demo_caption.on { opacity: 1; }
-      #__demo_caption::before {
-        content: ""; width: 6px; height: 6px; border-radius: 50%;
-        background: #8f8bff; flex: none;
-      }
-      #__demo_cursor {
-        position: fixed; left: 0; top: 0; width: 18px; height: 18px;
-        margin: -9px 0 0 -9px; border-radius: 50%;
-        background: rgb(20 20 24 / 0.82); border: 2px solid #fff;
-        box-shadow: 0 2px 10px rgb(0 0 0 / 0.35);
-        z-index: 2147483647; pointer-events: none;
-        transition: transform .06s linear, width .12s ease, height .12s ease, margin .12s ease;
-      }
-      #__demo_cursor.down { width: 14px; height: 14px; margin: -7px 0 0 -7px; }
-      #__demo_title {
-        position: fixed; inset: 0; z-index: 2147483647; pointer-events: none;
-        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-        background: #0a0a0c; color: #fff; transition: opacity .55s ease;
-        font-family: Inter, system-ui, -apple-system, sans-serif;
-      }
-      #__demo_title h1 { margin: 0; font-size: 44px; font-weight: 600; letter-spacing: -0.03em; }
-      #__demo_title p { margin: 0; font-size: 15px; color: rgb(255 255 255 / 0.62); }
-      #__demo_title .mark {
-        width: 34px; height: 34px; border-radius: 10px; background: #fff;
-        display: grid; place-items: center; margin-bottom: 4px;
-      }
-      #__demo_title .mark svg { width: 20px; height: 20px; }
-    `
-    document.head.appendChild(style)
-
-    const caption = document.createElement('div')
-    caption.id = '__demo_caption'
-    document.body.appendChild(caption)
-
-    const cursor = document.createElement('div')
-    cursor.id = '__demo_cursor'
-    cursor.style.transform = 'translate(640px, 400px)'
-    document.body.appendChild(cursor)
-
-    document.addEventListener('mousemove', (event) => {
-      cursor.style.transform = `translate(${event.clientX}px, ${event.clientY}px)`
-    })
-    document.addEventListener('mousedown', () => cursor.classList.add('down'))
-    document.addEventListener('mouseup', () => cursor.classList.remove('down'))
-  }
-  if (document.body) mount()
-  else document.addEventListener('DOMContentLoaded', mount)
-}
-
-async function caption(page, text) {
-  await page.evaluate((value) => {
-    const el = document.getElementById('__demo_caption')
-    if (!el) return
-    el.textContent = value
-    el.classList.add('on')
-  }, text)
-}
-
-async function titleCard(page) {
-  await page.evaluate(() => {
-    if (document.getElementById('__demo_title')) return
-    const card = document.createElement('div')
-    card.id = '__demo_title'
-    card.innerHTML = `
-      <div class="mark">
-        <svg viewBox="0 0 24 24" fill="#111" aria-hidden="true">
-          <circle cx="9" cy="9" r="3.2" />
-          <path d="M3.5 19c.8-3.6 3.2-5.5 5.5-5.5s4.7 1.9 5.5 5.5z" />
-          <circle cx="17" cy="8" r="2.2" />
-          <path d="M14 14.5c.5-2 1.8-3 3-3s2.5 1 3 3z" />
-        </svg>
-      </div>
-      <h1>Pitlane CRM &mdash; booking &amp; reminders</h1>
-      <p>A public link fills the book. One reminder protects it.</p>
-    `
-    document.body.appendChild(card)
-  })
-  await wait(3600)
-  await page.evaluate(() => {
-    const card = document.getElementById('__demo_title')
-    if (!card) return
-    card.style.opacity = '0'
-    setTimeout(() => card.remove(), 700)
-  })
-  await wait(750)
-}
-
-async function moveTo(page, locator) {
-  const box = await locator.boundingBox()
-  if (!box) return
-  const x = box.x + box.width / 2
-  const y = box.y + box.height / 2
-  const current = await page.evaluate(() => {
-    const dot = document.getElementById('__demo_cursor')
-    if (!dot) return { x: 640, y: 400 }
-    const found = /translate\(([-\d.]+)px, ([-\d.]+)px\)/.exec(dot.style.transform)
-    return found ? { x: Number(found[1]), y: Number(found[2]) } : { x: 640, y: 400 }
-  })
-  const steps = 14
-  for (let i = 1; i <= steps; i += 1) {
-    await page.mouse.move(current.x + ((x - current.x) * i) / steps, current.y + ((y - current.y) * i) / steps)
-    await wait(18)
-  }
-  await wait(140)
-}
-
-async function click(page, locator) {
-  await moveTo(page, locator)
-  await locator.click()
-}
-
-async function fill(page, label, text) {
-  const pattern = new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
-  const field = page.getByLabel(pattern)
-  await click(page, field)
-  await field.pressSequentially(text, { delay: 65 })
-  await wait(160)
-}
+// The HUD, title card, cursor and input helpers are shared with the
+// onboarding recorder in ./hud.mjs.
 
 async function shot(page, name) {
   await page.screenshot({ path: path.join(shotDir, `${name}.png`) }).catch(() => {})
-}
-
-async function launch() {
-  const channels = channel === 'chrome' ? ['chrome'] : ['msedge', 'chrome']
-  for (const name of channels) {
-    try {
-      const browser = await chromium.launch({ channel: name, headless: true })
-      log(`Browser: ${name}`)
-      return browser
-    } catch {
-      log(`Browser ${name} is not available.`)
-    }
-  }
-  try {
-    const browser = await chromium.launch({ headless: true })
-    log('Browser: bundled Chromium')
-    return browser
-  } catch {
-    throw new Error('No browser found. Install Chrome or Microsoft Edge, or run: bun x playwright install chromium')
-  }
 }
 
 async function run() {
@@ -253,8 +99,8 @@ async function run() {
   if (created.status !== 201) throw new Error(`Could not create the demo workspace: ${created.status} ${JSON.stringify(created.json)}`)
   log(`Created the temporary workspace ${email}.`)
 
-  // The booking page exists before the sample data loads, with a two-day
-  // reminder. The drive is inside that window, so the reminder is due now.
+  // The booking page exists before the sample data loads, with the default
+  // one-day reminder. The drive is inside that window, so the reminder is due now.
   const owner = await api('/api/auth/login', { method: 'POST', body: { email, password } })
   if (owner.status !== 200) throw new Error(`Demo owner sign-in failed with ${owner.status}.`)
   const booking = await api('/api/booking', {
@@ -269,12 +115,12 @@ async function run() {
       slotMin: 45,
       leadMin: 120,
       daysAhead: 14,
-      reminderHours: 48,
+      reminderHours: 24,
     },
   })
   if (booking.status !== 200) throw new Error(`Could not prepare the booking page: ${booking.status} ${JSON.stringify(booking.json)}`)
 
-  const browser = await launch()
+  const browser = await launch(channel)
   const context = await browser.newContext({
     viewport: { width: 1280, height: 720 },
     deviceScaleFactor: 1,
@@ -288,13 +134,13 @@ async function run() {
   let ok = false
 
   try {
-    log('1/8 Title card')
+    log('1/9 Title card')
     await page.goto('about:blank')
-    await titleCard(page)
+    await titleCard(page, 'Pitlane CRM — booking & reminders', 'A public link fills the book. One reminder protects it.', 3600)
 
     await page.goto(base, { waitUntil: 'networkidle' })
     await page.getByText('Sign in to your desk').waitFor()
-    log('2/8 Sign in to the fresh workspace')
+    log('2/9 Sign in to the fresh workspace')
     await caption(page, 'A dealer signs in to a fresh workspace')
     await wait(1400)
     await fill(page, 'Email', email)
@@ -303,7 +149,7 @@ async function run() {
     await page.getByText('New leads today').waitFor({ timeout: 30000 })
     await wait(1400)
 
-    log('3/8 Set the booking hours')
+    log('3/9 Set the booking hours')
     await click(page, page.getByRole('link', { name: 'Appointments' }).first())
     await page.getByRole('button', { name: 'Booking link' }).waitFor()
     await wait(700)
@@ -313,17 +159,12 @@ async function run() {
     await page.getByRole('dialog').waitFor()
     await page.getByText('Send this link to buyers').waitFor()
     await shot(page, 'booking-settings')
-    await caption(page, 'Set the days, hours and the reminder lead time')
+    await caption(page, 'Set the days and hours')
     await wait(1700)
     await page.getByLabel(/^Open from/).selectOption({ label: '10:00 AM' })
     await wait(350)
     await page.getByLabel(/^Close at/).selectOption({ label: '5:00 PM' })
     await wait(600)
-    await page.getByLabel(/^Reminder before the drive/).scrollIntoViewIfNeeded()
-    await page.getByLabel(/^Reminder before the drive/).click()
-    await wait(700)
-    await page.getByLabel(/^Reminder before the drive/).selectOption({ label: '2 days before' })
-    await wait(1000)
 
     await caption(page, 'Save the link. The hours are now real availability.')
     await wait(900)
@@ -336,7 +177,21 @@ async function run() {
     await click(page, page.getByRole('button', { name: 'Close' }).last())
     await wait(500)
 
-    log('4/8 Book on the public page')
+    log('4/9 Set the reminder in Settings')
+    await click(page, page.getByRole('link', { name: 'Settings' }).first())
+    await page.getByRole('heading', { name: 'Settings' }).waitFor()
+    const reminderSection = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Reminders' }) })
+    await reminderSection.getByRole('heading', { name: 'Reminders' }).waitFor()
+    await shot(page, 'settings-reminder')
+    await caption(page, 'The reminder lead time lives in Settings')
+    await wait(1200)
+    await reminderSection.getByLabel('Reminder before the test drive').selectOption({ label: '2 days before' })
+    await wait(800)
+    await click(page, reminderSection.getByRole('button', { name: 'Save' }))
+    await page.getByText('Reminder saved').waitFor()
+    await wait(1200)
+
+    log('5/9 Book on the public page')
     await page.goto(`${base}/book/${token}`, { waitUntil: 'networkidle' })
     await page.getByText('Book a test drive').waitFor()
     await page.getByText('Northgate Auto').first().waitFor()
@@ -360,7 +215,7 @@ async function run() {
     await caption(page, 'No account and no payment. The slot is on the calendar.')
     await wait(2600)
 
-    log('5/8 Show the appointment and its reminder')
+    log('6/9 Show the appointment and its reminder')
     await page.goto(`${base}/appointments`, { waitUntil: 'networkidle' })
     await page.getByText('Jordan Blake').first().waitFor()
     await wait(800)
@@ -373,7 +228,7 @@ async function run() {
       await wait(900)
     }
 
-    log('6/8 Release the reminder into the inbox')
+    log('7/9 Release the reminder into the inbox')
     await click(page, page.getByRole('link', { name: 'Inbox' }).first())
     await page.getByText('Jordan Blake').first().waitFor()
     await page.getByText(/Reply here if you need a different time/).first().waitFor()
@@ -385,7 +240,7 @@ async function run() {
     await page.getByText('Jordan Blake').first().waitFor()
     await wait(900)
 
-    log('7/8 Show the lead, the deal and the task')
+    log('8/9 Show the lead, the deal and the task')
     await click(page, page.getByRole('link', { name: 'Leads' }).first())
     await page.getByText('Jordan Blake').first().waitFor()
     await wait(900)
@@ -405,7 +260,7 @@ async function run() {
     await caption(page, 'A task keeps the desk on the confirmation')
     await wait(2200)
 
-    log('8/8 Close on the calendar')
+    log('9/9 Close on the calendar')
     await click(page, page.getByRole('link', { name: 'Appointments' }).first())
     await page.getByText('Jordan Blake').first().waitFor()
     await wait(800)
