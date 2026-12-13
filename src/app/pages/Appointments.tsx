@@ -1,4 +1,4 @@
-import { Calendar, Car, Copy, ExternalLink, Globe, KeyRound, MoreHorizontal, Pencil, Phone, Plus, Trash2, Wrench } from 'lucide-react'
+import { Bell, Calendar, Car, Copy, ExternalLink, Globe, KeyRound, MoreHorizontal, Pencil, Phone, Plus, Trash2, Wrench } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
@@ -26,10 +26,12 @@ import { cx } from '../lib/cx'
 import {
   BOOKING_DEFAULTS,
   LEAD_OPTIONS,
+  REMINDER_OPTIONS,
   SLOT_OPTIONS,
   TIMEZONE_OPTIONS,
   WEEKDAY_LABELS,
   minuteLabel,
+  reminderLabel,
   timezoneLabel,
 } from '../../shared/booking'
 import type { Appointment, AppointmentKind, AppointmentStatus, BookingPage } from '../../shared/types'
@@ -282,9 +284,20 @@ function Row({
             {kind.label}
           </span>
         </div>
-        <p className="mt-0.5 truncate text-[12.5px] text-faint">
-          {appointment.vehicleLabel ?? (appointment.kind === 'call' ? 'Phone call' : 'No vehicle chosen')}
-          {past && appointment.status !== 'scheduled' ? ` · ${new Date(appointment.startsAt).toLocaleDateString('en', { month: 'short', day: 'numeric' })}` : ''}
+        <p className="mt-0.5 flex min-w-0 items-center gap-2 text-[12.5px] text-faint">
+          <span className="truncate">
+            {appointment.vehicleLabel ?? (appointment.kind === 'call' ? 'Phone call' : 'No vehicle chosen')}
+            {past && appointment.status !== 'scheduled' ? ` · ${new Date(appointment.startsAt).toLocaleDateString('en', { month: 'short', day: 'numeric' })}` : ''}
+          </span>
+          {appointment.reminderAt !== null && appointment.startsAt > Date.now() && (
+            <span
+              className="inline-flex shrink-0 items-center gap-1 text-[11.5px] font-medium text-accent"
+              title={`Reminder queued for ${new Date(appointment.reminderAt).toLocaleString()}`}
+            >
+              <Bell className="size-3" />
+              Reminder {dayLabel(appointment.reminderAt)} {clock(appointment.reminderAt)}
+            </span>
+          )}
         </p>
       </div>
       <Badge tone={status.tone} className="hidden sm:inline-flex">
@@ -369,6 +382,8 @@ function AppointmentForm({ open, onClose, initial }: { open: boolean; onClose: (
         durationMin: Number(input.durationMin),
         status: input.status,
         notes: input.notes || null,
+        // The browser knows the lot's zone when there is no booking page yet.
+        timezone: browserTimezone(),
       }
       return initial
         ? api<{ appointment: Appointment }>(`/appointments/${initial.id}`, { method: 'PATCH', json: payload })
@@ -454,6 +469,9 @@ function AppointmentForm({ open, onClose, initial }: { open: boolean; onClose: (
             <FieldInput required type="time" value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} />
           </Field>
         </div>
+        <p className="-mt-1 text-[12px] leading-relaxed text-muted">
+          A reminder is queued before the visit when this lead has a phone or email. Set the lead time in Booking link.
+        </p>
         <Field label="Status">
           <FieldSelect value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value as AppointmentStatus })}>
             {(Object.keys(statusMeta) as AppointmentStatus[]).map((key) => (
@@ -485,6 +503,7 @@ interface BookingDraft {
   slotMin: number
   leadMin: number
   daysAhead: number
+  reminderHours: number
 }
 
 const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0]
@@ -510,6 +529,7 @@ function draftFromBooking(booking: BookingPage | null): BookingDraft {
       slotMin: BOOKING_DEFAULTS.slotMin,
       leadMin: BOOKING_DEFAULTS.leadMin,
       daysAhead: BOOKING_DEFAULTS.daysAhead,
+      reminderHours: BOOKING_DEFAULTS.reminderHours,
     }
   }
   return {
@@ -521,6 +541,7 @@ function draftFromBooking(booking: BookingPage | null): BookingDraft {
     slotMin: booking.slotMin,
     leadMin: booking.leadMin,
     daysAhead: booking.daysAhead,
+    reminderHours: booking.reminderHours,
   }
 }
 
@@ -712,6 +733,15 @@ function BookingDialog({ open, onClose }: { open: boolean; onClose: () => void }
                 ))}
               </FieldSelect>
             </Field>
+            <Field label="Reminder before the drive" hint="The message is queued now and lands in the buyer's thread then.">
+              <FieldSelect value={draft.reminderHours} onChange={(event) => update('reminderHours', Number(event.target.value))}>
+                {REMINDER_OPTIONS.map((hours) => (
+                  <option key={hours} value={hours}>
+                    {reminderLabel(hours)}
+                  </option>
+                ))}
+              </FieldSelect>
+            </Field>
             <Field label="Time zone" hint={`Times show as ${timezoneLabel(draft.timezone)}.`}>
               <FieldSelect value={draft.timezone} onChange={(event) => update('timezone', event.target.value)}>
                 {zoneChoices.map((zone) => (
@@ -724,8 +754,8 @@ function BookingDialog({ open, onClose }: { open: boolean; onClose: () => void }
           </div>
 
           <p className="text-[12px] leading-relaxed text-muted">
-            A booking lands here as scheduled. It also opens a lead and a task to confirm the time, so nothing is promised
-            until someone calls the buyer back.
+            A booking lands here as scheduled. It also opens a lead, a task to confirm the time, and a reminder queued for
+            the buyer before the drive, so nothing is promised until someone calls the buyer back.
           </p>
 
           {(error || save.error?.message) && <p className="text-[13px] text-danger">{error || save.error?.message}</p>}

@@ -13,6 +13,7 @@ import {
   now,
 } from '../db'
 import type { AppContext } from '../env'
+import { releaseDueReminders } from '../reminders'
 import { clearWorkspace, seedWorkspace } from '../seed'
 import type { DealStage, Me, Overview } from '../../shared/types'
 
@@ -71,6 +72,7 @@ workspace.delete('/workspace/data', async (c) => {
 workspace.get('/overview', async (c) => {
   const db = c.get('db')
   const owner = c.get('user').sub
+  await releaseDueReminders(db, owner)
   const t = now()
   const startOfDay = new Date(t)
   startOfDay.setHours(0, 0, 0, 0)

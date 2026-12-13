@@ -35,7 +35,9 @@ Three ways in:
   balance for every month, with the balance left today.
 - **Appointments** — test drives, deliveries, service visits and calls, grouped
   by day, with a public booking link that offers only real open times, books
-  the buyer and the car, and leaves a task to confirm.
+  the buyer and the car, and leaves a task to confirm. A reminder is queued
+  before each drive — 2, 24 or 48 hours ahead, or off — and lands in the buyer's
+  thread when due.
 - **Automations** — speed-to-lead, reminders, no-show recovery, review
   requests and service reminders, with a visual step flow.
 - **AI receptionist (Jupiter)** — Jupiter is the agent on the website chat. It

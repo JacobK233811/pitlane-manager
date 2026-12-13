@@ -15,6 +15,8 @@ import {
   REVIEW_SELECT,
 } from '../db'
 import type { AppContext } from '../env'
+import { validTimezone } from '../../shared/booking'
+import { deleteReminders, queueReminder, releaseDueReminders } from '../reminders'
 import { VEHICLE_STATUSES, type AutomationStep } from '../../shared/types'
 
 // Endpoints for the dealership surfaces: shared inbox, inventory, appointments,
@@ -37,6 +39,7 @@ const int = (value: unknown, fallback = 0) => {
 dealer.get('/inbox', async (c) => {
   const db = c.get('db')
   const owner = c.get('user').sub
+  await releaseDueReminders(db, owner)
   const q = (c.req.query('q') ?? '').trim()
   const rows = q
     ? await db
@@ -51,6 +54,7 @@ dealer.get('/inbox', async (c) => {
 dealer.get('/inbox/:id', async (c) => {
   const db = c.get('db')
   const owner = c.get('user').sub
+  await releaseDueReminders(db, owner)
   const conversationId = c.req.param('id')
   const [conversation, messages] = await db.batch([
     db.prepare(`${CONVERSATION_SELECT} WHERE cv.owner_sub = ? AND cv.id = ?`).bind(owner, conversationId),
@@ -265,6 +269,8 @@ type AppointmentInput = {
   durationMin?: number
   status?: string
   notes?: string | null
+  /** The browser's zone, for a hand-made appointment with no booking page. */
+  timezone?: string
 }
 
 const KINDS = ['test_drive', 'service', 'delivery', 'call']
@@ -276,6 +282,7 @@ dealer.post('/appointments', async (c) => {
   const input = await c.req.json<AppointmentInput>()
   const startsAt = int(input.startsAt)
   if (!startsAt) return c.json({ error: 'Choose a date and time.' }, 400)
+  const zone = str(input.timezone, 64)
   const appointmentId = id()
   await db
     .prepare(
@@ -298,6 +305,7 @@ dealer.post('/appointments', async (c) => {
   if (input.contactId) {
     await db.prepare(`UPDATE contacts SET last_activity_at = ? WHERE owner_sub = ? AND id = ?`).bind(now(), owner, input.contactId).run()
   }
+  await queueReminder(db, owner, appointmentId, zone && validTimezone(zone) ? zone : undefined)
   const row = await db.prepare(`${APPOINTMENT_SELECT} WHERE ap.owner_sub = ? AND ap.id = ?`).bind(owner, appointmentId).first()
   return privateJson(c, { appointment: mapAppointment(row as Record<string, unknown>) }, 201)
 })
@@ -309,6 +317,7 @@ dealer.patch('/appointments/:id', async (c) => {
   const existing = await db.prepare(`SELECT * FROM appointments WHERE owner_sub = ? AND id = ?`).bind(owner, appointmentId).first<Record<string, unknown>>()
   if (!existing) return c.json({ error: 'Not found.' }, 404)
   const input = await c.req.json<AppointmentInput>()
+  const zone = str(input.timezone, 64)
   await db
     .prepare(`UPDATE appointments SET contact_id = ?, vehicle_id = ?, kind = ?, starts_at = ?, duration_min = ?, status = ?, notes = ? WHERE owner_sub = ? AND id = ?`)
     .bind(
@@ -323,12 +332,17 @@ dealer.patch('/appointments/:id', async (c) => {
       appointmentId,
     )
     .run()
+  await queueReminder(db, owner, appointmentId, zone && validTimezone(zone) ? zone : undefined)
   const row = await db.prepare(`${APPOINTMENT_SELECT} WHERE ap.owner_sub = ? AND ap.id = ?`).bind(owner, appointmentId).first()
   return privateJson(c, { appointment: mapAppointment(row as Record<string, unknown>) })
 })
 
 dealer.delete('/appointments/:id', async (c) => {
-  await c.get('db').prepare(`DELETE FROM appointments WHERE owner_sub = ? AND id = ?`).bind(c.get('user').sub, c.req.param('id')).run()
+  const db = c.get('db')
+  const owner = c.get('user').sub
+  const appointmentId = c.req.param('id')
+  await deleteReminders(db, owner, appointmentId)
+  await db.prepare(`DELETE FROM appointments WHERE owner_sub = ? AND id = ?`).bind(owner, appointmentId).run()
   return privateJson(c, { ok: true })
 })
 

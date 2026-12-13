@@ -719,7 +719,7 @@ export async function seedWorkspace(db: D1Database, owner: string) {
 
 export async function clearWorkspace(db: D1Database, owner: string) {
   await db.batch(
-    ['vendor_jobs', 'vendor_slots', 'vendors', 'auction_purchases', 'reviews', 'automations', 'appointments', 'messages', 'conversations', 'vehicles', 'activities', 'tasks', 'files', 'deals', 'contacts', 'companies'].map((table) =>
+    ['vendor_jobs', 'vendor_slots', 'vendors', 'auction_purchases', 'reviews', 'automations', 'appointment_reminders', 'appointments', 'messages', 'conversations', 'vehicles', 'activities', 'tasks', 'files', 'deals', 'contacts', 'companies'].map((table) =>
       db.prepare(`DELETE FROM ${table} WHERE owner_sub = ?`).bind(owner),
     ),
   )

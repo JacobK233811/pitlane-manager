@@ -185,6 +185,8 @@ export interface Appointment {
   durationMin: number
   status: AppointmentStatus
   notes: string | null
+  /** When the queued reminder is due, or null when none is waiting. */
+  reminderAt: number | null
   createdAt: number
 }
 
@@ -200,6 +202,7 @@ export interface BookingPage {
   slotMin: number
   leadMin: number
   daysAhead: number
+  reminderHours: number
   updatedAt: number
 }
 

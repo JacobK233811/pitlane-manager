@@ -12,6 +12,7 @@ import type { AppContext } from '../env'
 import {
   BOOKING_DEFAULTS,
   DAY_MS,
+  REMINDER_OPTIONS,
   SLOT_OPTIONS,
   bookingDealStep,
   buildBookingDays,
@@ -22,6 +23,7 @@ import {
   type BusyAppointment,
 } from '../../shared/booking'
 import type { BookingPage, PublicBookingPage } from '../../shared/types'
+import { cancelOwnerReminders, queueReminder, rescheduleReminders } from '../reminders'
 
 // A public booking page for each workspace. The owner sets the open hours; a
 // visitor picks an open test-drive slot and leaves a name and a phone or email.
@@ -79,14 +81,18 @@ booking.put('/', async (c) => {
 
   const leadMin = clamp(step(int(body.leadMin, existing?.leadMin ?? BOOKING_DEFAULTS.leadMin)), 0, 10_080)
   const daysAhead = clamp(int(body.daysAhead, existing?.daysAhead ?? BOOKING_DEFAULTS.daysAhead), 1, 60)
+  const previousReminderHours = existing?.reminderHours ?? BOOKING_DEFAULTS.reminderHours
+  const reminderHours = REMINDER_OPTIONS.includes(Number(body.reminderHours) as (typeof REMINDER_OPTIONS)[number])
+    ? Number(body.reminderHours)
+    : previousReminderHours
   const active = body.active === undefined ? (existing?.active ?? true) : Boolean(body.active)
 
   const token = existing?.token ?? crypto.randomUUID().replace(/-/g, '')
   const t = now()
   await db
     .prepare(
-      `INSERT INTO booking_settings (owner_sub, token, active, timezone, weekdays, start_min, end_min, slot_min, lead_min, days_ahead, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO booking_settings (owner_sub, token, active, timezone, weekdays, start_min, end_min, slot_min, lead_min, days_ahead, reminder_hours, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT (owner_sub) DO UPDATE SET
          active = excluded.active,
          timezone = excluded.timezone,
@@ -96,10 +102,18 @@ booking.put('/', async (c) => {
          slot_min = excluded.slot_min,
          lead_min = excluded.lead_min,
          days_ahead = excluded.days_ahead,
+         reminder_hours = excluded.reminder_hours,
          updated_at = excluded.updated_at`,
     )
-    .bind(owner, token, active ? 1 : 0, timezone, JSON.stringify(weekdays), startMin, endMin, slotMin, leadMin, daysAhead, t, t)
+    .bind(owner, token, active ? 1 : 0, timezone, JSON.stringify(weekdays), startMin, endMin, slotMin, leadMin, daysAhead, reminderHours, t, t)
     .run()
+
+  // The setting covers drives already on the calendar: off cancels what is
+  // waiting, and a new lead time moves every future reminder.
+  if (reminderHours !== previousReminderHours) {
+    if (reminderHours === 0) await cancelOwnerReminders(db, owner)
+    else await rescheduleReminders(db, owner)
+  }
 
   const saved = await loadBooking(db, owner)
   return privateJson(c, { booking: saved })
@@ -151,6 +165,7 @@ async function availabilityFor(db: D1Database, owner: string, page: BookingPage)
     slotMin: page.slotMin,
     leadMin: page.leadMin,
     daysAhead: page.daysAhead,
+    reminderHours: page.reminderHours,
   }
   return {
     businessName: String((workspace.results[0] as { name?: string } | undefined)?.name ?? 'the dealership'),
@@ -357,12 +372,15 @@ publicBooking.post('/:token', async (c) => {
       .bind(id(), owner, `Confirm the online test drive with ${name}.`.slice(0, 160), t + 2 * 3_600_000, leadId, dealForTask, t),
   ])
 
+  const reminderAt = await queueReminder(db, owner, appointmentId, found.page.timezone)
+
   return c.json(
     {
       ok: true,
       appointmentId,
       contactId: leadId,
       startsAt,
+      reminderAt,
       businessName: availability.businessName,
       timezone: found.page.timezone,
     },

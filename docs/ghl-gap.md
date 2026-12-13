@@ -23,6 +23,7 @@ provider, so nobody cancels a plan and then finds the phone is dead.
 | Knowledge base: rich text and FAQ entries | none | built (text and FAQ, per workspace) |
 | Knowledge base from a URL crawl | none | not built; paste the text instead |
 | Appointment booking on a calendar | appointments exist | built: a public page shows real open test-drive times, books the lead and the car, and leaves a confirm task |
+| A reminder before the test drive | none | built: the owner picks 2 hours, 24 hours or 48 hours; the message is queued and lands in the buyer's thread when due |
 | Trigger a workflow after booking | automations exist | booking request leaves a task; no automatic sequence fire |
 | Update contact fields from the chat | contact fields exist | name, phone and email are captured into a new lead |
 | Human handover: agent stops, a person takes the chat | none | built: status, task, human replies in the same chat |
@@ -75,6 +76,13 @@ provider, so nobody cancels a plan and then finds the phone is dead.
   guard against a double booking, and the buyer becomes a lead with a deal at
   Appointment set and a task to confirm. Nothing leaves Pitlane, so no calendar
   provider is needed.
+- **Appointment reminders.** A booking, or a hand-made appointment, queues one
+  message for the buyer before the drive. The owner sets the lead time (2, 24
+  or 48 hours, or off). The first look at the inbox after the due time moves
+  the message into the buyer's thread, so no scheduler is needed. Canceling or
+  moving the appointment cancels or moves the reminder too, and turning the
+  setting off cancels what is still waiting. The words stay in Pitlane; real SMS
+  and email delivery is still the next gap below.
 
 ## What still needs a third party
 
@@ -86,7 +94,9 @@ These are real gaps. Do not cancel GHL for these until they are covered.
    a carrier such as Twilio or Telnyx plus a speech provider, and a reviewer for
    the outbound rules (consent, opt-out, identity checks).
 2. **Real SMS and email delivery.** Pitlane's inbox stores threads and shows
-   what was sent; it does not hand a message to a carrier.
+   what was sent; it does not hand a message to a carrier. Appointment
+   reminders are queued and released into that thread, so a person still sends
+   the last step.
 3. **Instagram, Facebook and WhatsApp.** Each needs its own app review and
    token.
 4. **Calendar sync and one calendar per salesperson.** Pitlane has its own live

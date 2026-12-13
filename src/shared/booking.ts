@@ -18,6 +18,8 @@ export interface BookingRules {
   /** Notice before a slot can be booked, in minutes. */
   leadMin: number
   daysAhead: number
+  /** Hours before the drive to queue a reminder. 0 turns it off. */
+  reminderHours: number
 }
 
 export interface BusyAppointment {
@@ -34,11 +36,13 @@ export const BOOKING_DEFAULTS: BookingRules = {
   slotMin: 45,
   leadMin: 120,
   daysAhead: 14,
+  reminderHours: 24,
 }
 
 export const WEEKDAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const
 export const SLOT_OPTIONS = [15, 30, 45, 60, 90] as const
 export const LEAD_OPTIONS = [0, 60, 120, 240, 1440] as const
+export const REMINDER_OPTIONS = [0, 2, 24, 48] as const
 
 // Common zones for a US car lot. A browser zone outside this list is added by
 // the page, and the API accepts any valid IANA zone.
@@ -184,6 +188,54 @@ export function bookingDealStep(stage: string | null | undefined): 'create' | 'a
   return 'keep'
 }
 
+export interface ReminderPlan {
+  dueAt: number
+  channel: 'sms' | 'email'
+  body: string
+}
+
+const EVENT_LABEL: Record<string, string> = {
+  test_drive: 'test drive',
+  service: 'service visit',
+  delivery: 'delivery',
+  call: 'call',
+}
+
+/**
+ * The message to queue before one appointment, or null when the owner turned
+ * reminders off, the lead has no phone or email, or the drive has passed. A
+ * booking inside the reminder window gets the message now, not never.
+ */
+export function planReminder(input: {
+  startsAt: number
+  now: number
+  hoursBefore: number
+  contactName: string
+  businessName: string
+  vehicleLabel?: string | null
+  phone?: string | null
+  email?: string | null
+  /** The lot's zone, or null when no zone is known. */
+  timezone: string | null
+  kind?: string
+}): ReminderPlan | null {
+  if (!Number.isFinite(input.startsAt) || input.startsAt <= input.now) return null
+  const hours = Math.round(input.hoursBefore)
+  if (!hours || hours <= 0) return null
+  const channel = input.phone?.trim() ? 'sms' : input.email?.trim() ? 'email' : null
+  if (!channel) return null
+
+  const dueAt = Math.max(input.now, input.startsAt - hours * 3_600_000)
+  const first = input.contactName.trim().split(/\s+/)[0] || 'there'
+  const business = input.businessName.trim() || 'the dealership'
+  const event = EVENT_LABEL[input.kind ?? 'test_drive'] ?? 'test drive'
+  const car = input.vehicleLabel ? ` for the ${input.vehicleLabel}` : ''
+  // Without a known zone the clock time would be a guess, so leave it out.
+  const when = input.timezone ? ` on ${slotLabel(input.startsAt, input.timezone)}` : ''
+  const body = `Hi ${first}, this is a reminder about your ${event} at ${business}${car}${when}. Reply here if you need a different time.`
+  return { dueAt, channel, body }
+}
+
 /** True when a value is exactly one of the open slots. */
 export function openSlot(days: BookingDay[], startsAt: number): boolean {
   return days.some((day) => day.slots.includes(startsAt))
@@ -212,6 +264,14 @@ export function timezoneLabel(timezone: string): string {
   } catch {
     return timezone
   }
+}
+
+/** "2 hours before" for the reminder setting. */
+export function reminderLabel(hours: number): string {
+  if (!hours || hours <= 0) return 'No reminder'
+  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} before`
+  const days = Math.round(hours / 24)
+  return `${days} day${days === 1 ? '' : 's'} before`
 }
 
 /** "9:00 AM" for a minute count after midnight, used by the settings form. */

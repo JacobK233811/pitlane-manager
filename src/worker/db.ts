@@ -354,6 +354,24 @@ const SCHEMA = [
     created_at INTEGER NOT NULL,
     updated_at INTEGER NOT NULL
   )`,
+  // Queued appointment reminders. One row waits until its due time, then the
+  // inbox moves it into the buyer's thread.
+  `CREATE TABLE IF NOT EXISTS appointment_reminders (
+    id TEXT PRIMARY KEY,
+    owner_sub TEXT NOT NULL,
+    appointment_id TEXT NOT NULL,
+    contact_id TEXT NOT NULL,
+    starts_at INTEGER NOT NULL,
+    channel TEXT NOT NULL DEFAULT 'sms',
+    hours_before INTEGER NOT NULL DEFAULT 24,
+    body TEXT NOT NULL,
+    due_at INTEGER NOT NULL,
+    sent_at INTEGER,
+    canceled_at INTEGER,
+    created_at INTEGER NOT NULL
+  )`,
+  `CREATE INDEX IF NOT EXISTS appointment_reminders_owner ON appointment_reminders(owner_sub, sent_at, canceled_at, due_at)`,
+  `CREATE INDEX IF NOT EXISTS appointment_reminders_appointment ON appointment_reminders(owner_sub, appointment_id)`,
 ]
 
 // Columns and data fixes for workspaces created by an earlier version. Each one
@@ -365,6 +383,8 @@ const MIGRATIONS = [
   `ALTER TABLE contacts ADD COLUMN trade_in TEXT`,
   `ALTER TABLE deals ADD COLUMN vehicle_id TEXT`,
   `ALTER TABLE deals ADD COLUMN trade_in_value INTEGER NOT NULL DEFAULT 0`,
+  `ALTER TABLE booking_settings ADD COLUMN reminder_hours INTEGER NOT NULL DEFAULT 24`,
+  `ALTER TABLE appointment_reminders ADD COLUMN starts_at INTEGER NOT NULL DEFAULT 0`,
   `UPDATE deals SET stage = 'contacted' WHERE stage = 'qualified'`,
   `UPDATE deals SET stage = 'appointment' WHERE stage = 'proposal'`,
   `UPDATE deals SET stage = 'sold' WHERE stage = 'won'`,
@@ -581,6 +601,7 @@ export function mapAppointment(r: Row) {
     durationMin: Number(r.duration_min ?? 45),
     status: r.status as 'scheduled' | 'confirmed' | 'showed' | 'no_show' | 'canceled',
     notes: (r.notes as string | null) ?? null,
+    reminderAt: r.reminder_at === null || r.reminder_at === undefined ? null : Number(r.reminder_at),
     createdAt: Number(r.created_at),
   }
 }
@@ -762,7 +783,10 @@ export const APPOINTMENT_SELECT = `
   SELECT ap.*,
     CASE WHEN ct.id IS NULL THEN NULL ELSE ct.first_name || ' ' || ct.last_name END AS contact_name,
     ct.hue AS contact_hue,
-    CASE WHEN v.id IS NULL THEN NULL ELSE v.year || ' ' || v.make || ' ' || v.model END AS vehicle_label
+    CASE WHEN v.id IS NULL THEN NULL ELSE v.year || ' ' || v.make || ' ' || v.model END AS vehicle_label,
+    (SELECT MIN(r.due_at) FROM appointment_reminders r
+      WHERE r.owner_sub = ap.owner_sub AND r.appointment_id = ap.id
+        AND r.sent_at IS NULL AND r.canceled_at IS NULL) AS reminder_at
   FROM appointments ap
   LEFT JOIN contacts ct ON ct.id = ap.contact_id AND ct.owner_sub = ap.owner_sub
   LEFT JOIN vehicles v ON v.id = ap.vehicle_id AND v.owner_sub = ap.owner_sub`
@@ -822,6 +846,7 @@ export function mapBookingPage(r: Row): BookingPage {
     slotMin: Number(r.slot_min ?? 45),
     leadMin: Number(r.lead_min ?? 120),
     daysAhead: Number(r.days_ahead ?? 14),
+    reminderHours: Number(r.reminder_hours ?? 24),
     updatedAt: Number(r.updated_at),
   }
 }

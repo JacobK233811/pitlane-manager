@@ -159,6 +159,9 @@ contacts.delete('/:id', async (c) => {
   await db.batch([
     db.prepare(`DELETE FROM files WHERE owner_sub = ? AND contact_id = ?`).bind(owner, contactId),
     db.prepare(`DELETE FROM activities WHERE owner_sub = ? AND contact_id = ?`).bind(owner, contactId),
+    db.prepare(
+      `UPDATE appointment_reminders SET canceled_at = ? WHERE owner_sub = ? AND contact_id = ? AND sent_at IS NULL AND canceled_at IS NULL`,
+    ).bind(now(), owner, contactId),
     db.prepare(`UPDATE tasks SET contact_id = NULL WHERE owner_sub = ? AND contact_id = ?`).bind(owner, contactId),
     db.prepare(`UPDATE deals SET contact_id = NULL WHERE owner_sub = ? AND contact_id = ?`).bind(owner, contactId),
     db.prepare(`DELETE FROM contacts WHERE owner_sub = ? AND id = ?`).bind(owner, contactId),
