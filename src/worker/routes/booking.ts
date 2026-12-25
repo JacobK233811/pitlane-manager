@@ -278,7 +278,10 @@ publicBooking.post('/:token', async (c) => {
   const leadId = existingContact?.id ?? contactId
 
   // The guarded insert is the last check against a double booking: it writes
-  // only if no other appointment overlaps this slot.
+  // only if no other appointment overlaps this slot. The slot end is computed
+  // here instead of in SQL so Postgres does not infer a millisecond timestamp
+  // parameter as an INTEGER.
+  const slotEnd = startsAt + found.page.slotMin * 60000
   const inserted = await db
     .prepare(
       `INSERT INTO appointments (id, owner_sub, contact_id, vehicle_id, kind, starts_at, duration_min, status, notes, created_at)
@@ -286,7 +289,7 @@ publicBooking.post('/:token', async (c) => {
        WHERE NOT EXISTS (
          SELECT 1 FROM appointments
          WHERE owner_sub = ? AND status != 'canceled'
-           AND starts_at < ? + ? * 60000
+           AND starts_at < ?
            AND starts_at + duration_min * 60000 > ?
        )`,
     )
@@ -300,8 +303,7 @@ publicBooking.post('/:token', async (c) => {
       notes,
       t,
       owner,
-      startsAt,
-      found.page.slotMin,
+      slotEnd,
       startsAt,
     )
     .run()
