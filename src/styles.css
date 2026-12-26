@@ -14,16 +14,19 @@
   --color-line-strong: #d7d7df;
   --color-fg: #141418;
   --color-muted: #6a6a76;
-  --color-faint: #9b9ba6;
+  /* Text tokens meet WCAG AA (4.5:1) on white, on --color-bg and on the
+     matching soft chip background, so small labels and status chips stay
+     readable. Checked by tests/contrast.test.ts. */
+  --color-faint: #6e6e7a;
   --color-accent: #5a55de;
   --color-accent-soft: #eeedfc;
-  --color-success: #1d9a66;
+  --color-success: #0f6e46;
   --color-success-soft: #e5f6ed;
-  --color-warning: #c27a12;
+  --color-warning: #8a5608;
   --color-warning-soft: #fdf1df;
-  --color-danger: #d4462f;
+  --color-danger: #b9301c;
   --color-danger-soft: #fdebe8;
-  --color-info: #2f77d1;
+  --color-info: #1d5cb5;
   --color-info-soft: #e8f1fd;
 
   --radius-control: 12px;
@@ -78,8 +81,8 @@
     color: inherit;
   }
   :focus-visible {
-    outline: 2px solid color-mix(in srgb, var(--color-accent) 55%, transparent);
-    outline-offset: 1px;
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
   }
   ::selection {
     background: color-mix(in srgb, var(--color-accent) 22%, transparent);
