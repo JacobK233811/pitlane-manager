@@ -23,7 +23,7 @@ I did not submit anything. Jacob submits the entry himself.
 | 2 | **Amplify deployment:** web app deployed on AWS Amplify, built on the free tier | **Done** | Amplify Gen 3 app `pitlane`, environment `preview`, managed PostgreSQL backend, deployment `zaznfgit9k` (25 Dec 2026, site 200, backend READY). `amplify.jsonc` builds `bun run build:astro` to `.amplify`. Free plan, one backend capacity unit, one-day backup window, expected $0. `production` environment is not deployed; the entry uses the preview URL. |
 | 3 | **Live app:** working app anyone can reach at a public URL during judging | **Done — checked 26 Dec 2026** | <https://preview-ohvl--pitlane.amplify.app> returns 200. `/api/auth/status` returns 200 with `setup:false`; `/calculator` returns 200; demo login `demo@pitlane.app` / `demo1234` returns 200; `/api/me` returns 200 with the demo workspace. Keep it live through judging; backend pauses after 7 days without traffic and resumes on the next request. |
 | 4 | **GitHub repo:** link to the repo with app code and a README | **Open — confirm license** | <https://github.com/JacobK233811/pitlane-manager> is public (checked 26 Dec 2026, HTTP 200), and `README.md` is public with the live URL, features, architecture, local run steps and security notes. The rules page only says "repo with your app code and a README", but several third-party summaries of the Terms and Conditions say the repo must be public under an OSI open-source license. **The repo has no `LICENSE` file.** Read the Terms on the hackathon page; if a license is required, add one (for example MIT) and push before submitting. |
-| 5 | **Demo video:** under 3 minutes, showing the app in action | **Open — not recorded or uploaded** | Plan: `docs/hackathon/video-shot-list.md` (2:40 one-take plan, click-by-click, spoken lines, upload steps). Existing `docs/demo/booking-and-reminders.mp4` is 1:32 with captions and no voice, and `docs/demo/onboarding.mp4` is about a minute; both are references, not the entry video. Terms require: verbal mention of the competition; description **starts with** `#AWSAmplifyCompetition`; uploaded publicly to YouTube, Vimeo, Facebook Video or Youku; no third-party trademarks or copyrighted music. |
+| 5 | **Demo video:** under 3 minutes, showing the app in action | **Recorded — not uploaded** | `docs/demo/amplify-entry-demo.mp4`: **2:37.6** (2:30–2:50 target, under 3:00), 1920x1080, 25 fps, MP4, speech plus burned-in captions. Recorded 26 Dec 2026 from the live app by `docs/demo/record-amplify-entry.mjs`. Script, timings and upload steps: `docs/demo/amplify-entry-demo-script.md`. Shows demo login, dashboard, Inbox, Leads, Pipeline, Inventory and an auction buy with payment schedule, Jupiter, Vendors, Settings reminders (2 days before), the booking link, a public booking at `/book/<token>`, the appointment, the reminder in Inbox, the new lead, deal and task, the `aws-amplify` skill proof card, and the live URL card. Says "AWS Amplify Your Ideas Competition" at 0:01. Terms require: verbal mention of the competition; description **starts with** `#AWSAmplifyCompetition`; uploaded publicly to YouTube, Vimeo, Facebook Video or Youku; no third-party trademarks or copyrighted music. |
 | 6 | **Article:** 500+ words covering overview, why it matters, aha moment, a tip or resource, what you learned and would do differently, and what the app costs to run | **Open — draft ready** | `docs/hackathon/article.md` (full draft; 821 words with the three draft markers removed, 899 with them). All required topics are covered with facts from the repo. Three personal sections are marked `DRAFT FOR JACOB` and need Jacob to edit or approve. The video link is a placeholder. Publish it on Builder Center and paste the link in the submission. |
 | 7 | **Category tag:** one category tag on the project in Builder Center | **Open — set on submission** | Use `#commercial-potential` (Pitlane is built with a car dealership business in mind). Add only this one tag; the other choices are `#workplace-efficiency`, `#daily-life-enhancement`, `#social-good`, `#personal-expression`. |
 | 8 | **Original work:** an app that has not been published before | **Confirm — evidence is good** | First commit `c93278e` on 8 Dec 2026; Amplify deploy started 11 Dec 2026; hackathon launched 7 Dec 2026. The app was built after the hackathon opened. Jacob must confirm he has not published Pitlane on another platform, store, or earlier contest before this entry. |
@@ -38,12 +38,12 @@ I did not submit anything. Jacob submits the entry himself.
    written, then delete the marker line. Keep the article between 600 and 900 words.
    Replace the demo video placeholder with the real video URL. Publish the article on
    Builder Center and copy its public link.
-3. **Record and upload the video (rule 5).** Follow
-   `docs/hackathon/video-shot-list.md`. In one take, say "AWS Amplify Your Ideas
-   Competition" in the first 10 seconds, show the app, end on the live URL and the
-   `aws-amplify` skill. Upload it publicly to YouTube (or Vimeo, Facebook Video,
-   Youku) with `#AWSAmplifyCompetition` as the first line of the description. Copy the
-   public video URL. Check it opens in a private window.
+3. **Upload the video (rule 5).** The video is recorded:
+   `docs/demo/amplify-entry-demo.mp4` (2:37.6, 1920x1080). Watch it once, then
+   upload it publicly to YouTube (or Vimeo, Facebook Video, Youku) with
+   `#AWSAmplifyCompetition` as the first line of the description. Copy the public
+   video URL. Check it opens in a private window. Details:
+   `docs/demo/amplify-entry-demo-script.md`.
 4. **Confirm original work (rule 8) and eligibility.** You are 18+, have a
    builder.aws.com profile, are not an Amazon or AWS employee, and your country is not
    excluded. The app has not been published elsewhere before the hackathon.
@@ -107,4 +107,5 @@ names. The list below matches the rules page; the labels may differ slightly.
   `367f43f` on 25 Dec 2026.
 - Not checked: the logged-in Builder Center submission form; the full Terms and
   Conditions text (read through the rules tab and third-party quotes of the Terms);
-  the video was not recorded; the article is not published.
+  the video is not uploaded (recorded 26 Dec 2026, 2:37.6, 1920x1080, voice and
+  captions, checked by frame review and ffmpeg); the article is not published.
