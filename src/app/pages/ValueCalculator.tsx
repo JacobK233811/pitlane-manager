@@ -253,7 +253,7 @@ function LeadCard({ lostMonthly, fee, widgetKey }: { lostMonthly: number; fee: n
             </button>
             <span className="text-[12px] text-faint">No spam. One call.</span>
           </div>
-          {state === 'error' && <p className="text-[12.5px] text-danger sm:col-span-2">{error}</p>}
+          {state === 'error' && <p role="alert" className="text-[12.5px] text-danger sm:col-span-2">{error}</p>}
         </form>
       </div>
     </section>

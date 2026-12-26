@@ -257,7 +257,7 @@ function Thread({ id, onBack }: { id: string; onBack: () => void }) {
       </div>
 
       <div className="shrink-0 border-t border-line p-3">
-        {send.error && <p className="mb-2 text-[12.5px] text-danger">{send.error.message}</p>}
+        {send.error && <p role="alert" className="mb-2 text-[12.5px] text-danger">{send.error.message}</p>}
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -362,7 +362,7 @@ function NewMessageDialog({ open, onClose, onSent }: { open: boolean; onClose: (
         <Field label="Message">
           <Textarea value={body} onChange={(e) => setBody(e.target.value)} placeholder="Hi, this is Alex at Pitlane Motors…" required />
         </Field>
-        {create.error && <p className="text-[13px] text-danger">{create.error.message}</p>}
+        {create.error && <p role="alert" className="text-[13px] text-danger">{create.error.message}</p>}
       </form>
     </Dialog>
   )

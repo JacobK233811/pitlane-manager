@@ -669,7 +669,7 @@ function PurchaseForm({ open, onClose, initial }: { open: boolean; onClose: () =
           </div>
         )}
 
-        {save.error && <p className="text-[13px] text-danger">{save.error.message}</p>}
+        {save.error && <p role="alert" className="text-[13px] text-danger">{save.error.message}</p>}
       </form>
     </Dialog>
   )

@@ -483,7 +483,7 @@ function AppointmentForm({ open, onClose, initial }: { open: boolean; onClose: (
         <Field label="Notes">
           <FieldTextarea placeholder="Trade details, pickup time, who is coming" value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
         </Field>
-        {(error || save.error?.message) && <p className="text-[13px] text-danger">{error || save.error?.message}</p>}
+        {(error || save.error?.message) && <p role="alert" className="text-[13px] text-danger">{error || save.error?.message}</p>}
       </form>
     </Dialog>
   )
@@ -771,7 +771,7 @@ function BookingDialog({ open, onClose }: { open: boolean; onClose: () => void }
             the buyer before the drive, so nothing is promised until someone calls the buyer back.
           </p>
 
-          {(error || save.error?.message) && <p className="text-[13px] text-danger">{error || save.error?.message}</p>}
+          {(error || save.error?.message) && <p role="alert" className="text-[13px] text-danger">{error || save.error?.message}</p>}
         </form>
       )}
     </Dialog>

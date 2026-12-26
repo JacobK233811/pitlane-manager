@@ -286,7 +286,7 @@ function RateDialog({ job, onClose }: { job: MarketplaceJob | null; onClose: () 
         <Field label="Feedback" hint="Shown to your team and the vendor">
           <Textarea value={feedback} onChange={(e) => setFeedback(e.target.value)} placeholder="On time, clean work, fair price?" />
         </Field>
-        {save.error && <p className="text-[13px] text-danger">{save.error.message}</p>}
+        {save.error && <p role="alert" className="text-[13px] text-danger">{save.error.message}</p>}
       </div>
     </Dialog>
   )

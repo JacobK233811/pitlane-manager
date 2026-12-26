@@ -341,7 +341,7 @@ function AutomationDialog({ open, initial, onClose }: { open: boolean; initial?:
           />
         </Field>
         <p className="-mt-2 text-right text-[12px] tabular-nums text-faint">{message.length}/500</p>
-        {save.error && <p className="text-[13px] text-danger">{save.error.message}</p>}
+        {save.error && <p role="alert" className="text-[13px] text-danger">{save.error.message}</p>}
       </form>
     </Dialog>
   )

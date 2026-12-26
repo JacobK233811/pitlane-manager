@@ -602,7 +602,7 @@ function BookingDialog({ booking, onClose }: { booking: { vendor: Vendor; slot?:
             <span className="font-medium tabular-nums">Estimate {money(estimate)}</span>
           </div>
         )}
-        {(error || save.error?.message) && <p className="text-[13px] text-danger">{error || save.error?.message}</p>}
+        {(error || save.error?.message) && <p role="alert" className="text-[13px] text-danger">{error || save.error?.message}</p>}
       </form>
     </Dialog>
   )
@@ -780,7 +780,7 @@ function VendorForm({ open, onClose, initial }: { open: boolean; onClose: () => 
         <Field label="About">
           <FieldTextarea value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} placeholder="Years on the tools, what you bring, how you work" />
         </Field>
-        {save.error && <p className="text-[13px] text-danger">{save.error.message}</p>}
+        {save.error && <p role="alert" className="text-[13px] text-danger">{save.error.message}</p>}
       </form>
     </Dialog>
   )
@@ -857,7 +857,7 @@ function SlotForm({ vendor, onClose }: { vendor: Vendor | null; onClose: () => v
         <Field label="Note">
           <FieldInput value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="Morning slot, bring the balancer" />
         </Field>
-        {save.error && <p className="text-[13px] text-danger">{save.error.message}</p>}
+        {save.error && <p role="alert" className="text-[13px] text-danger">{save.error.message}</p>}
       </form>
     </Dialog>
   )

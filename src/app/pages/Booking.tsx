@@ -292,7 +292,7 @@ export function Booking() {
                     <p className="mt-2 text-[11.5px] text-faint">A phone number or an email is enough. The lot uses it to confirm.</p>
 
                     {(formError || book.error?.message) && (
-                      <p className="mt-3 text-[13px] text-danger">{formError || book.error?.message}</p>
+                      <p role="alert" className="mt-3 text-[13px] text-danger">{formError || book.error?.message}</p>
                     )}
 
                     <Button

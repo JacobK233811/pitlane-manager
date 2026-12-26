@@ -273,7 +273,7 @@ export function Reviews() {
         <Field label="Reply">
           <Textarea value={replyBody} onChange={(e) => setReplyBody(e.target.value)} placeholder="Thank you for the feedback. We would like to make this right." />
         </Field>
-        {reply.error && <p className="mt-2 text-[13px] text-danger">{reply.error.message}</p>}
+        {reply.error && <p role="alert" className="mt-2 text-[13px] text-danger">{reply.error.message}</p>}
       </Dialog>
 
       <Dialog
@@ -300,7 +300,7 @@ export function Reviews() {
             ))}
           </Select>
         </Field>
-        {request.error && <p className="mt-2 text-[13px] text-danger">{request.error.message}</p>}
+        {request.error && <p role="alert" className="mt-2 text-[13px] text-danger">{request.error.message}</p>}
       </Dialog>
     </div>
   )

@@ -125,7 +125,7 @@ export function ContactForm({
             </FieldSelect>
           </Field>
         </div>
-        {save.error && <p className="text-[13px] text-danger">{save.error.message}</p>}
+        {save.error && <p role="alert" className="text-[13px] text-danger">{save.error.message}</p>}
       </form>
     </Dialog>
   )
@@ -229,7 +229,7 @@ export function CompanyForm({ open, onClose, initial, onSaved }: { open: boolean
         <Field label="Location">
           <FieldInput value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} />
         </Field>
-        {save.error && <p className="text-[13px] text-danger">{save.error.message}</p>}
+        {save.error && <p role="alert" className="text-[13px] text-danger">{save.error.message}</p>}
       </form>
     </Dialog>
   )
@@ -367,7 +367,7 @@ export function DealForm({
         <Field label="Expected close">
           <FieldInput type="date" value={form.closeDate} onChange={(e) => setForm({ ...form, closeDate: e.target.value })} />
         </Field>
-        {save.error && <p className="text-[13px] text-danger">{save.error.message}</p>}
+        {save.error && <p role="alert" className="text-[13px] text-danger">{save.error.message}</p>}
       </form>
     </Dialog>
   )
@@ -457,7 +457,7 @@ export function TaskForm({
             </FieldSelect>
           </Field>
         </div>
-        {save.error && <p className="text-[13px] text-danger">{save.error.message}</p>}
+        {save.error && <p role="alert" className="text-[13px] text-danger">{save.error.message}</p>}
       </form>
     </Dialog>
   )

@@ -487,7 +487,7 @@ function SetupTab({ agent }: { agent: AiAgent | null }) {
             </div>
           </div>
 
-          {save.error && <p className="mt-4 text-[13px] text-danger">{save.error.message}</p>}
+          {save.error && <p role="alert" className="mt-4 text-[13px] text-danger">{save.error.message}</p>}
 
           <div className="mt-6 flex items-center justify-end gap-2 border-t border-line pt-4">
             <p className="mr-auto text-[12px] text-faint">
@@ -571,7 +571,7 @@ function TestPanel({ canTest }: { canTest: boolean }) {
       </div>
 
       <div className="shrink-0 border-t border-line p-3">
-        {error && <p className="mb-2 text-[12.5px] text-danger">{error}</p>}
+        {error && <p role="alert" className="mb-2 text-[12.5px] text-danger">{error}</p>}
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -755,7 +755,7 @@ function KnowledgeDialog({ item, open, onClose }: { item: AiKnowledge | null; op
         <Field label="Answer">
           <FieldTextarea required value={body} onChange={(e) => setBody(e.target.value)} rows={5} maxLength={4000} placeholder="Yes. We work with three lenders and take a $500 down payment." />
         </Field>
-        {save.error && <p className="text-[13px] text-danger">{save.error.message}</p>}
+        {save.error && <p role="alert" className="text-[13px] text-danger">{save.error.message}</p>}
       </form>
     </Dialog>
   )
@@ -947,7 +947,7 @@ function SessionPane({ id, onBack }: { id: string; onBack: () => void }) {
       </div>
 
       <div className="shrink-0 border-t border-line p-3">
-        {reply.error && <p className="mb-2 text-[12.5px] text-danger">{reply.error.message}</p>}
+        {reply.error && <p role="alert" className="mb-2 text-[12.5px] text-danger">{reply.error.message}</p>}
         <form
           onSubmit={(event) => {
             event.preventDefault()
