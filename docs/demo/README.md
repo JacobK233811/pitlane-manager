@@ -1,6 +1,12 @@
 # Demo videos
 
-Two real runs of the app. Both are 1280x720, have a title card and captions,
+The entry video for the AWS Amplify Your Ideas hackathon is
+`amplify-entry-demo.mp4` (**2:37.6**, 1920x1080, voice plus burned-in captions).
+Script, timings and upload steps: `amplify-entry-demo-script.md`. Rebuild it with
+`node docs/demo/record-amplify-entry.mjs`; it records the live site and resets the
+shared demo workspace before and after.
+
+The two older videos below are real runs of the app. Both are 1280x720, have a title card and captions,
 and are built by the scripts in this folder. Do not hand-edit the videos. The
 HUD, title card, cursor and input helpers are in `hud.mjs`; both scripts import
 them.
