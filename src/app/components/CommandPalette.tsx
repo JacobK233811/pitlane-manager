@@ -25,6 +25,14 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     }
   }, [open])
 
+  // Escape closes the palette even when the focus is not in the search box.
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
   const items = useMemo<Item[]>(() => {
     if (!data) return []
     return [
@@ -109,6 +117,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
         >
           <motion.div
             role="dialog"
+            aria-modal="true"
             aria-label="Search"
             className="w-full max-w-[560px] overflow-hidden rounded-dialog bg-surface shadow-dialog"
             initial={{ opacity: 0, y: -8, scale: 0.98 }}
@@ -129,6 +138,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                   if (e.key === 'Escape') onClose()
                 }}
                 placeholder={crmOnly ? 'Search leads and deals' : 'Search leads, vehicles and deals'}
+                aria-label={crmOnly ? 'Search leads and deals' : 'Search leads, vehicles and deals'}
                 className="h-full flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint"
               />
             </div>

@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, MoreHorizontal, Plus, Search, Users } from 'lucide-react'
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 
 import { ContactForm, sourceLabel, statusLabel, statusTone } from '../components/forms'
 import { Avatar, Badge, Button, ConfirmDialog, EmptyState, Input, Menu, PageHeader, Select, Skeleton } from '../components/ui'
@@ -49,9 +49,9 @@ export function Contacts() {
       <div className="mt-6 flex flex-wrap items-center gap-2">
         <div className="relative min-w-[240px] flex-1 sm:max-w-sm">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-          <Input type="search" value={q} onChange={(e) => update({ q: e.target.value })} placeholder="Search by name, email or phone" className="pl-9" />
+          <Input type="search" value={q} onChange={(e) => update({ q: e.target.value })} placeholder="Search by name, email or phone" className="pl-9" aria-label="Search leads by name, email or phone" />
         </div>
-        <Select value={status} onChange={(e) => update({ status: e.target.value })} className="w-[150px]">
+        <Select value={status} onChange={(e) => update({ status: e.target.value })} className="w-[150px]" aria-label="Filter by status">
           <option value="">All statuses</option>
           {CONTACT_STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -59,7 +59,7 @@ export function Contacts() {
             </option>
           ))}
         </Select>
-        <Select value={sort} onChange={(e) => update({ sort: e.target.value })} className="w-[160px]">
+        <Select value={sort} onChange={(e) => update({ sort: e.target.value })} className="w-[160px]" aria-label="Sort by">
           <option value="activity">Recent activity</option>
           <option value="name">Name</option>
         </Select>
@@ -112,9 +112,13 @@ export function Contacts() {
                   <div className="flex items-center gap-3">
                     <Avatar name={`${c.firstName} ${c.lastName}`} hue={c.hue} src={c.avatarKey ? `/api/files/avatar/${c.id}` : null} size={32} />
                     <div className="min-w-0">
-                      <p className="truncate font-medium">
+                      <Link
+                        to={`/contacts/${c.id}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="block truncate font-medium hover:underline"
+                      >
                         {c.firstName} {c.lastName}
-                      </p>
+                      </Link>
                       {c.title && <p className="truncate text-[12.5px] text-faint">{c.title}</p>}
                     </div>
                   </div>

@@ -42,6 +42,7 @@ export function NoteComposer({ contactId, dealId }: { contactId?: string; dealId
           if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && body.trim()) add.mutate({ kind, body })
         }}
         placeholder={kind === 'note' ? 'Write a note' : `Log a ${kind}`}
+        aria-label={kind === 'note' ? 'Write a note' : `Log a ${kind}`}
         className="min-h-[72px] border-0 bg-transparent px-2 focus:ring-0"
       />
       <div className="flex items-center justify-between gap-2 px-1 pb-1">
@@ -50,6 +51,7 @@ export function NoteComposer({ contactId, dealId }: { contactId?: string; dealId
             <button
               key={key}
               type="button"
+              aria-pressed={kind === key}
               onClick={() => setKind(key)}
               className={cx(
                 'inline-flex h-8 items-center gap-1.5 rounded-tile px-2.5 text-[12.5px] font-medium transition-colors',
@@ -132,7 +134,7 @@ export function FilesPanel({ files, target }: { files: StoredFile[]; target: { c
           <span className="text-[12px] text-faint">Storage not connected</span>
         )}
       </div>
-      {upload.error && <p className="mt-2 text-[12.5px] text-danger">{upload.error.message}</p>}
+      {upload.error && <p role="alert" className="mt-2 text-[12.5px] text-danger">{upload.error.message}</p>}
       <ul className="mt-2 flex flex-col gap-1.5">
         {files.map((f) => (
           <li key={f.id} className="group flex h-11 items-center gap-3 rounded-control border border-line px-3">

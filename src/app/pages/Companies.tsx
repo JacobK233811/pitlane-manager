@@ -27,7 +27,7 @@ export function Companies() {
       />
       <div className="relative mt-6 max-w-sm">
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-faint" />
-        <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search companies" className="pl-9" />
+        <Input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search companies" className="pl-9" aria-label="Search companies" />
       </div>
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

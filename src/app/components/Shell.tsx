@@ -86,6 +86,13 @@ export function Shell() {
   useEffect(() => setMobileOpen(false), [location.pathname])
 
   useEffect(() => {
+    if (!mobileOpen) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setMobileOpen(false)
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [mobileOpen])
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault()
@@ -177,11 +184,17 @@ export function Shell() {
 
   return (
     <div className="flex h-full">
+      <a
+        href="#main"
+        className="sr-only rounded-control bg-fg px-3 py-2 text-[13px] font-medium text-white focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[70]"
+      >
+        Skip to main content
+      </a>
       <aside className="hidden w-[236px] shrink-0 lg:block">{sidebar}</aside>
 
       {/* Mobile top bar */}
       <div className="fixed inset-x-0 top-0 z-30 flex h-12 items-center justify-between border-b border-line bg-bg/90 px-3 backdrop-blur lg:hidden">
-        <button type="button" aria-label="Open menu" onClick={() => setMobileOpen(true)} className="grid size-9 place-items-center rounded-control">
+        <button type="button" aria-label="Open menu" aria-expanded={mobileOpen} aria-controls="mobile-menu" onClick={() => setMobileOpen(true)} className="grid size-9 place-items-center rounded-control">
           <MenuIcon className="size-5" />
         </button>
         <span className="text-[14px] font-semibold">Pitlane CRM</span>
@@ -192,7 +205,7 @@ export function Shell() {
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden" onClick={() => setMobileOpen(false)}>
           <div className="absolute inset-0 bg-fg/20" />
-          <aside className="absolute inset-y-0 left-0 w-[280px] bg-bg shadow-dialog" onClick={(e) => e.stopPropagation()}>
+          <aside id="mobile-menu" aria-label="Main menu" className="absolute inset-y-0 left-0 w-[280px] bg-bg shadow-dialog" onClick={(e) => e.stopPropagation()}>
             <button type="button" aria-label="Close menu" onClick={() => setMobileOpen(false)} className="absolute right-3 top-3 grid size-9 place-items-center rounded-control">
               <X className="size-5" />
             </button>
@@ -201,7 +214,7 @@ export function Shell() {
         </div>
       )}
 
-      <main className="min-w-0 flex-1 pt-12 lg:p-2 lg:pl-0 lg:pt-2">
+      <main id="main" tabIndex={-1} className="min-w-0 flex-1 pt-12 focus:outline-none lg:p-2 lg:pl-0 lg:pt-2">
         <div className="scrollbar-thin h-full overflow-y-auto bg-surface lg:rounded-card lg:border lg:border-line">
           <Outlet />
         </div>

@@ -234,7 +234,22 @@ function Column({ stage, label, deals, onOpen, onAdd }: { stage: DealStage; labe
 function SortableCard({ deal, onOpen }: { deal: Deal; onOpen: () => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: deal.id })
   return (
-    <div ref={setNodeRef} style={{ transform: CSS.Translate.toString(transform), transition }} {...attributes} {...listeners} className={cx(isDragging && 'opacity-30')}>
+    <div
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      {...attributes}
+      {...listeners}
+      role="button"
+      tabIndex={0}
+      aria-label={`Open deal: ${deal.title}`}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onOpen()
+        }
+      }}
+      className={cx('rounded-[14px]', isDragging && 'opacity-30')}
+    >
       <DealCard deal={deal} onOpen={onOpen} />
     </div>
   )
@@ -290,7 +305,18 @@ function ListView({ deals, onOpen }: { deals: Deal[]; onOpen: (id: string) => vo
           <tbody className="divide-y divide-line">
             {sorted.map((d) => (
               <tr key={d.id} onClick={() => onOpen(d.id)} className="h-13 cursor-pointer transition-colors hover:bg-surface-2/60">
-                <td className="truncate px-4 font-medium">{d.title}</td>
+                <td className="truncate px-4 font-medium">
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onOpen(d.id)
+                    }}
+                    className="max-w-full truncate text-left font-medium hover:underline"
+                  >
+                    {d.title}
+                  </button>
+                </td>
                 <td className="hidden truncate px-4 text-muted md:table-cell">{d.companyName ?? <span className="text-faint">None</span>}</td>
                 <td className="px-4">
                   <span className="inline-flex items-center gap-2 text-muted">
