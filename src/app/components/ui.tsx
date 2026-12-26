@@ -1,7 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { ChevronDown, Loader2, Star, X } from 'lucide-react'
 import {
+  cloneElement,
   createContext,
+  isValidElement,
   useCallback,
   useContext,
   useEffect,
@@ -9,6 +11,7 @@ import {
   useRef,
   useState,
   type ComponentPropsWithoutRef,
+  type ReactElement,
   type ReactNode,
 } from 'react'
 
@@ -52,7 +55,7 @@ export function Button({
 }
 
 export const inputClass =
-  'h-9 w-full min-w-0 rounded-control border border-line-strong bg-surface px-3 text-[13.5px] text-fg placeholder:text-faint transition-[border-color,box-shadow] focus:border-accent focus:outline-none focus:ring-[3px] focus:ring-accent/15 disabled:opacity-60'
+  'h-9 w-full min-w-0 rounded-control border border-line-strong bg-surface px-3 text-[13.5px] text-fg placeholder:text-faint transition-[border-color,box-shadow] focus:border-accent focus:outline-none focus:ring-[3px] focus:ring-accent/25 disabled:opacity-60'
 
 export function Input({ className, ...rest }: ComponentPropsWithoutRef<'input'>) {
   return <input className={cx(inputClass, className)} {...rest} />
@@ -90,10 +93,15 @@ export function Checkbox({ className, ...rest }: ComponentPropsWithoutRef<'input
 
 export function Field({ label, children, hint, className }: { label: string; children: ReactNode; hint?: string; className?: string }) {
   const id = useId()
+  // A single control passed straight in gets the id too, so the label names
+  // it. Controls that read useFieldId (FieldInput and friends) keep their id.
+  const control = isValidElement<{ id?: string }>(children)
+    ? cloneElement(children, { id: children.props.id ?? id })
+    : children
   return (
     <label htmlFor={id} className={cx('flex flex-col gap-1.5', className)}>
       <span className="text-[13px] font-medium text-fg">{label}</span>
-      <FieldIdContext.Provider value={id}>{children}</FieldIdContext.Provider>
+      <FieldIdContext.Provider value={id}>{control}</FieldIdContext.Provider>
       {hint && <span className="text-[12px] text-faint">{hint}</span>}
     </label>
   )
@@ -212,11 +220,36 @@ export function Card({ className, children, ...rest }: ComponentPropsWithoutRef<
 // Dialog and Drawer share the overlay: Escape or backdrop closes, scroll is
 // locked while open, focus moves to the first field.
 
+const focusableSelector =
+  'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
 function useOverlay(open: boolean, onClose: () => void) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose()
+        return
+      }
+      // Keep Tab inside the dialog while it is open.
+      if (e.key !== 'Tab' || !ref.current) return
+      const items = [...ref.current.querySelectorAll<HTMLElement>(focusableSelector)].filter((el) => el.getClientRects().length > 0)
+      if (items.length === 0) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      const active = document.activeElement
+      if (!ref.current.contains(active)) {
+        e.preventDefault()
+        first.focus()
+      } else if (e.shiftKey && active === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
     document.addEventListener('keydown', onKey)
     const previous = document.activeElement as HTMLElement | null
     const timer = window.setTimeout(() => {
@@ -395,10 +428,17 @@ export function Menu({
 }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
+  const menuId = useId()
+  const triggerRef = useRef<HTMLSpanElement>(null)
+  const focusTrigger = () => triggerRef.current?.querySelector<HTMLElement>('button, a, [role="button"]')?.focus()
   useEffect(() => {
     if (!open) return
     const onDown = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      focusTrigger()
+    }
     document.addEventListener('mousedown', onDown)
     document.addEventListener('keydown', onKey)
     return () => {
@@ -406,14 +446,24 @@ export function Menu({
       document.removeEventListener('keydown', onKey)
     }
   }, [open])
+  // The trigger is usually a Button. Add the menu state to it so a screen
+  // reader says it opens a menu and whether the menu is open.
+  const triggerNode = isValidElement<Record<string, unknown>>(trigger)
+    ? cloneElement(trigger as ReactElement<Record<string, unknown>>, {
+        'aria-haspopup': 'menu',
+        'aria-expanded': open,
+        'aria-controls': menuId,
+      })
+    : trigger
   return (
     <div ref={ref} className="relative inline-flex">
-      <span onClick={(e) => (e.stopPropagation(), setOpen((v) => !v))} className="inline-flex">
-        {trigger}
+      <span ref={triggerRef} onClick={(e) => (e.stopPropagation(), setOpen((v) => !v))} className="inline-flex">
+        {triggerNode}
       </span>
       <AnimatePresence>
         {open && (
           <motion.ul
+            id={menuId}
             role="menu"
             initial={{ opacity: 0, y: 4, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -429,6 +479,7 @@ export function Menu({
                   onClick={(e) => {
                     e.stopPropagation()
                     setOpen(false)
+                    focusTrigger()
                     item.onSelect()
                   }}
                   className={cx(
@@ -463,7 +514,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={push}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-[60] flex flex-col items-center gap-2">
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-5 z-[60] flex flex-col items-center gap-2">
         <AnimatePresence>
           {toasts.map((t) => (
             <motion.div
