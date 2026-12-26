@@ -4,6 +4,7 @@ import { useState, type ComponentPropsWithoutRef, type FormEvent } from 'react'
 
 import { Button, Field, Input, useFieldId } from '../components/ui'
 import { api, ApiError } from '../lib/api'
+import { nextTabIndex } from '../lib/keyboard'
 import { DEMO_EMAIL, DEMO_PASSWORD, type AuthStatus } from '../../shared/auth'
 
 type Mode = 'signin' | 'signup'
@@ -86,16 +87,27 @@ export function SignIn({ status }: { status: AuthStatus }) {
           </p>
 
           {signupOpen && (
-            <div className="mt-6 flex rounded-control bg-surface-2 p-1" role="tablist">
-              {(['signin', 'signup'] as const).map((key) => (
+            <div className="mt-6 flex rounded-control bg-surface-2 p-1" role="tablist" aria-label="Sign in or create an account">
+              {(['signin', 'signup'] as const).map((key, index) => (
                 <button
                   key={key}
                   type="button"
                   role="tab"
                   aria-selected={mode === key}
+                  aria-controls="signin-panel"
+                  tabIndex={mode === key ? 0 : -1}
                   onClick={() => {
                     setMode(key)
                     setError(null)
+                  }}
+                  onKeyDown={(e) => {
+                    const next = nextTabIndex(e.key, index, 2)
+                    if (next === null) return
+                    e.preventDefault()
+                    setMode(next === 0 ? 'signin' : 'signup')
+                    setError(null)
+                    const tabs = e.currentTarget.parentElement?.querySelectorAll<HTMLElement>('[role="tab"]')
+                    tabs?.[next]?.focus()
                   }}
                   className={
                     mode === key
@@ -109,7 +121,7 @@ export function SignIn({ status }: { status: AuthStatus }) {
             </div>
           )}
 
-          <form onSubmit={submit} className="mt-5 flex flex-col gap-3.5">
+          <form id="signin-panel" onSubmit={submit} className="mt-5 flex flex-col gap-3.5">
             {mode === 'signup' && (
               <>
                 <Field label="Your name">

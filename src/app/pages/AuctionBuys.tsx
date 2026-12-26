@@ -21,6 +21,7 @@ import {
 import { api, useApiMutation, useAuctionPurchases, useVehicles } from '../lib/api'
 import { cx } from '../lib/cx'
 import { money, moneyExact, shortDate } from '../lib/format'
+import { isActivateKey } from '../lib/keyboard'
 import { amortization, monthlyPayment, paymentsDue } from '../../shared/loan'
 import type { AuctionPurchase } from '../../shared/types'
 
@@ -161,7 +162,18 @@ export function AuctionBuys() {
               const paid = loan ? paymentsDue(loan.rows, isoToday()) : 0
               const progress = loan ? Math.min(100, Math.round((paid / loan.rows.length) * 100)) : 100
               return (
-                <tr key={purchase.id} onClick={() => setOpenId(purchase.id)} className="h-16 cursor-pointer transition-colors hover:bg-surface-2/60">
+                <tr
+                  key={purchase.id}
+                  tabIndex={0}
+                  aria-label={`Open auction buy ${purchase.vehicleLabel ?? purchase.title}`}
+                  onClick={() => setOpenId(purchase.id)}
+                  onKeyDown={(e) => {
+                    if (e.target !== e.currentTarget || !isActivateKey(e.key)) return
+                    e.preventDefault()
+                    setOpenId(purchase.id)
+                  }}
+                  className="h-16 cursor-pointer transition-colors hover:bg-surface-2/60 focus-visible:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                >
                   <td className="px-4">
                     <p className="truncate font-medium">{purchase.vehicleLabel ?? purchase.title}</p>
                     <p className="truncate text-[12px] text-faint">

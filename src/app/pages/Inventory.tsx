@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 
 import { api, useApiMutation, useVehicles } from '../lib/api'
 import { cx } from '../lib/cx'
+import { isActivateKey } from '../lib/keyboard'
 import { money, moneyCompact } from '../lib/format'
 import { Badge, Button, Card, ConfirmDialog, Dialog, EmptyState, Field, Input, Menu, PageHeader, Select, Skeleton, useFieldId, useToast } from '../components/ui'
 import { VEHICLE_STATUSES, type Vehicle, type VehicleStatus } from '../../shared/types'
@@ -115,8 +116,15 @@ export function Inventory() {
             {items.map((v) => (
               <tr
                 key={v.id}
+                tabIndex={0}
+                aria-label={`Edit vehicle ${v.year} ${v.make} ${v.model}`}
                 onClick={() => setEditing(v)}
-                className="h-14 cursor-pointer transition-colors hover:bg-surface-2/60"
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget || !isActivateKey(e.key)) return
+                  e.preventDefault()
+                  setEditing(v)
+                }}
+                className="h-14 cursor-pointer transition-colors hover:bg-surface-2/60 focus-visible:bg-surface-2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
               >
                 <td className="px-4">
                   <p className="truncate font-medium">
