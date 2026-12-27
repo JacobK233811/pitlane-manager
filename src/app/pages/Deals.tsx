@@ -13,14 +13,15 @@ import {
 import { SortableContext, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useQueryClient } from '@tanstack/react-query'
-import { Calendar, Handshake, LayoutGrid, List, Pencil, Plus, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { Calendar, Handshake, LayoutGrid, List, MoveHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
 import { DealForm } from '../components/forms'
 import { ActivityFeed, FilesPanel, NoteComposer } from '../components/records'
 import { Avatar, Badge, Button, CompanyMark, ConfirmDialog, Drawer, EmptyState, PageHeader, Skeleton } from '../components/ui'
 import { api, useApiMutation, useDeal, useDeals } from '../lib/api'
+import { boardScrollState } from '../lib/boardScroll'
 import { cx } from '../lib/cx'
 import { money, moneyCompact, shortDate } from '../lib/format'
 import { DEAL_STAGES, type Deal, type DealStage } from '../../shared/types'
@@ -105,7 +106,25 @@ function Board({ deals, onOpen, onAdd }: { deals: Deal[]; onOpen: (id: string) =
   const client = useQueryClient()
   const [local, setLocal] = useState(deals)
   const [activeId, setActiveId] = useState<string | null>(null)
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  const [scroll, setScroll] = useState(() => boardScrollState(0, 0, 0))
   useEffect(() => setLocal(deals), [deals])
+
+  // Show a hint when the board is wider than the window, so Sold and Lost are
+  // not missed on a laptop. A wide screen has no hint and the same layout.
+  useEffect(() => {
+    const node = scrollerRef.current
+    if (!node) return
+    const update = () => setScroll(boardScrollState(node.scrollLeft, node.scrollWidth, node.clientWidth))
+    update()
+    node.addEventListener('scroll', update, { passive: true })
+    const observer = new ResizeObserver(update)
+    observer.observe(node)
+    return () => {
+      node.removeEventListener('scroll', update)
+      observer.disconnect()
+    }
+  }, [])
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
   const move = useApiMutation((input: { id: string; stage: DealStage; position: number }) => api(`/deals/${input.id}`, { method: 'PATCH', json: input }), ['deals', 'deal', 'overview', 'contact', 'company'])
@@ -177,7 +196,17 @@ function Board({ deals, onOpen, onAdd }: { deals: Deal[]; onOpen: (id: string) =
 
   return (
     <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={() => (setActiveId(null), setLocal(deals))}>
-      <div className="scrollbar-thin mt-6 flex-1 overflow-x-auto px-5 pb-6 sm:px-8">
+      {scroll.scrollable && (
+        <p role="note" className="mx-auto flex w-full max-w-[1400px] items-center gap-2 px-5 pt-4 text-[12.5px] text-muted sm:px-8">
+          <MoveHorizontal className="size-4 shrink-0 text-faint" aria-hidden />
+          <span>
+            {scroll.atEnd
+              ? 'You are at the last stage. Scroll back to see New lead to Negotiation.'
+              : 'Scroll sideways to see all 7 stages, including Sold and Lost.'}
+          </span>
+        </p>
+      )}
+      <div ref={scrollerRef} className="scrollbar-thin mt-6 flex-1 overflow-x-auto px-5 pb-6 sm:px-8">
         <div className="mx-auto grid h-full min-w-[1380px] max-w-[1400px] grid-cols-7 gap-3">
           {columns.map((col) => (
             <Column key={col.key} stage={col.key} label={col.label} deals={col.deals} onOpen={onOpen} onAdd={() => onAdd(col.key)} />
