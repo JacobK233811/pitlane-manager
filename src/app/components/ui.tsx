@@ -93,17 +93,22 @@ export function Checkbox({ className, ...rest }: ComponentPropsWithoutRef<'input
 
 export function Field({ label, children, hint, className }: { label: string; children: ReactNode; hint?: string; className?: string }) {
   const id = useId()
-  // A single control passed straight in gets the id too, so the label names
-  // it. Controls that read useFieldId (FieldInput and friends) keep their id.
-  const control = isValidElement<{ id?: string }>(children)
+  // The label is a sibling, not a wrapper: a label around a select takes the
+  // option text into its name, and around an input it takes the hint too.
+  // Give the control the id so htmlFor links them. A wrapper like <span> keeps
+  // the id off itself; the control inside reads it from context.
+  const wrapper = typeof (children as { type?: unknown } | null)?.type === 'string' && !['input', 'select', 'textarea'].includes((children as { type: string }).type)
+  const control = isValidElement<{ id?: string }>(children) && !wrapper
     ? cloneElement(children, { id: children.props.id ?? id })
     : children
   return (
-    <label htmlFor={id} className={cx('flex flex-col gap-1.5', className)}>
-      <span className="text-[13px] font-medium text-fg">{label}</span>
+    <div className={cx('flex flex-col gap-1.5', className)}>
+      <label htmlFor={id} className="text-[13px] font-medium text-fg">
+        {label}
+      </label>
       <FieldIdContext.Provider value={id}>{control}</FieldIdContext.Provider>
       {hint && <span className="text-[12px] text-faint">{hint}</span>}
-    </label>
+    </div>
   )
 }
 const FieldIdContext = createContext<string | undefined>(undefined)
