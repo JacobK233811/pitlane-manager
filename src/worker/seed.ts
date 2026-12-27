@@ -252,6 +252,66 @@ const reviews = [
   { contact: 12, rating: 2, body: 'Nobody called me back after my test drive.', source: 'google' as const, status: 'received' as const, daysAgo: 9 },
 ]
 
+// Jupiter, the AI receptionist, is part of the sample dealership. The agent is
+// live and has a few facts from the Pitlane Motors story, so a reset brings it
+// back and the Jupiter page works before anyone clicks "Create the agent".
+// To remove it, delete this object and the ai_agents / ai_knowledge inserts in
+// seedWorkspace below.
+export const jupiterSeed: {
+  name: string
+  businessName: string
+  greeting: string
+  personality: string
+  goal: string
+  extraInfo: string
+  hours: string
+  responseDelaySec: number
+  maxMessages: number
+  stopPhrases: string[]
+  handoverPhrases: string[]
+  followUps: { delayMinutes: number; body: string }[]
+  facts: { kind: 'faq' | 'text'; title: string; question: string | null; body: string }[]
+} = {
+  name: 'Jupiter',
+  businessName: 'Pitlane Motors',
+  greeting: 'Hi, this is Jupiter at Pitlane Motors. Looking for a car, or do you have a question?',
+  personality: 'Friendly, direct and patient. Short replies, no pushy sales talk.',
+  goal: 'Book test drives and answer questions about the cars on the lot.',
+  extraInfo: 'Never quote a payment or a final price. Ask for a name and a phone number before a visit.',
+  hours: 'Mon-Sat 9:00-18:00',
+  responseDelaySec: 8,
+  maxMessages: 15,
+  stopPhrases: ['bye', 'goodbye', 'have a nice day'],
+  handoverPhrases: ['human', 'person', 'manager', 'call me'],
+  followUps: [{ delayMinutes: 60, body: '' }],
+  facts: [
+    {
+      kind: 'faq',
+      title: 'Hours',
+      question: 'What are your hours?',
+      body: 'We are open Monday to Saturday, 9:00 to 18:00. The lot is closed on Sunday.',
+    },
+    {
+      kind: 'faq',
+      title: 'Trade-ins',
+      question: 'Do you take trade-ins?',
+      body: 'Yes. We take trade-ins. Send the year, make, model and mileage, and the team will give you a number within the hour.',
+    },
+    {
+      kind: 'faq',
+      title: 'Test drives',
+      question: 'Can I book a test drive?',
+      body: 'Yes. Tell us which car you want to drive and a day and time that works for you, and we will hold the car for you.',
+    },
+    {
+      kind: 'text',
+      title: 'Cars on the lot',
+      question: 'What cars do you have on the lot?',
+      body: 'We stock trucks, SUVs and sedans at our Spokane lot, including the 2024 Ford F-150 XLT, the 2023 Toyota RAV4 XLE and the 2023 Jeep Wrangler Sport. Ask about any car on the lot and we will check that it is still available.',
+    },
+  ],
+}
+
 export async function seedWorkspace(db: D1Database, owner: string) {
   const t = Date.now()
   // Mark the workspace unseeded before the inserts. If a seed fails part-way,
@@ -750,6 +810,44 @@ export async function seedWorkspace(db: D1Database, owner: string) {
           t - DAY,
           t - (status === 'in_progress' ? 0 : 1) * DAY,
         ),
+    )
+  })
+
+  // Jupiter: one live agent and its knowledge facts. Reset brings them back.
+  const agentId = id()
+  statements.push(
+    db
+      .prepare(
+        `INSERT INTO ai_agents (id, owner_sub, widget_key, name, business_name, mode, active, greeting, personality, goal, extra_info, hours,
+           response_delay_sec, max_messages, stop_phrases, handover_phrases, follow_up_enabled, follow_ups, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, 'autopilot', 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`,
+      )
+      .bind(
+        agentId,
+        owner,
+        crypto.randomUUID().replace(/-/g, ''),
+        jupiterSeed.name,
+        jupiterSeed.businessName,
+        jupiterSeed.greeting,
+        jupiterSeed.personality,
+        jupiterSeed.goal,
+        jupiterSeed.extraInfo,
+        jupiterSeed.hours,
+        jupiterSeed.responseDelaySec,
+        jupiterSeed.maxMessages,
+        JSON.stringify(jupiterSeed.stopPhrases),
+        JSON.stringify(jupiterSeed.handoverPhrases),
+        JSON.stringify(jupiterSeed.followUps),
+        t - 30 * DAY,
+        t,
+      ),
+  )
+  jupiterSeed.facts.forEach((fact, index) => {
+    const at = t - (jupiterSeed.facts.length - index) * 60_000
+    statements.push(
+      db
+        .prepare(`INSERT INTO ai_knowledge (id, owner_sub, kind, title, question, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+        .bind(id(), owner, fact.kind, fact.title, fact.question, fact.body, at, at),
     )
   })
 

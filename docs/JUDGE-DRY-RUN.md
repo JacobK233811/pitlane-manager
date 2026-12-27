@@ -73,7 +73,7 @@ After sign-in the first screen shows the sidebar with the car-dealer sections (D
 
 ## 4. Top three fixes, in order of harm
 
-1. **Jupiter has no agent in the demo workspace (not fixed — data).** A judge who clicks Jupiter sees a setup screen, not the receptionist from the video. Fix: in the demo account, open Jupiter → **Create the agent**, then add 5–8 facts under Knowledge and set the widget live. Or add a sample agent and facts to the seed so "Reset demo" keeps it. I did not change demo data.
+1. **Jupiter has no agent in the demo workspace (fixed in the seed, not deployed).** A judge who clicks Jupiter sees a setup screen, not the receptionist from the video. Now fixed: the sample-data seed adds a live Jupiter agent with four facts, so a reset brings it back. See "Jupiter seed" below. The live site gets it on the next reset after a deploy.
 2. **Field labels put option text and hints into control names (fixed in code, not deployed).** Screen reader users hear a select as "Source Unknown Website Facebook Autotrader CarGurus Walk-in Referral Phone call Google" and inputs as "Password At least 8 characters." Fix: `Field` in `src/app/components/ui.tsx` now renders the label as a sibling linked by `htmlFor`, not as a wrapper, and only clones the id onto a real control. Covered by `tests/field.test.ts`.
 3. **Pipeline board hides Sold and Lost at laptop width (not fixed — design).** At 1440 px the board is 1380 px wide inside a ~1150 px panel, so the last two columns need a sideways scroll with no hint. Fix options: fit the columns to the panel width, or show a scroll hint / fade on the right edge. Left alone because it is a design change.
 
@@ -87,9 +87,15 @@ Minor, not in the top three: "Storage not connected" under Files on a lead page;
 
 Checks: `bun run typecheck` clean; `bun test tests` 48 pass, 0 fail (45 before + 3 new). The live site was not deployed or changed. The fix is on local `main` and needs the next deploy to reach judges.
 
+## Jupiter seed (second pass, 27 December 2026)
+
+`src/worker/seed.ts` now seeds one live Jupiter agent for the sample dealership (name Jupiter, business name Pitlane Motors, one-line greeting, hours Mon–Sat 9:00–18:00) and four short facts: hours, trade-ins, test drives, and the cars on the lot. It sits in `seedWorkspace`, the same path as the rest of the sample data, so **Settings → Reset demo** (and the admin reset) creates it again. No existing demo rows were changed; the live workspace gets the agent on its next reset after a deploy.
+
+To remove it: delete the `jupiterSeed` object and the `ai_agents` / `ai_knowledge` insert block in `seedWorkspace` in `src/worker/seed.ts`. In a running workspace, turn "Agent live" off and delete the four facts under Jupiter → Knowledge, or clear the sample data.
+
 ## Still needs Jacob
 
-- Create the Jupiter agent and facts in the demo workspace (or seed one), and do it before the 15 January deadline.
+- Deploy the Jupiter seed and the board hint, then run **Reset demo** so the live demo workspace gets the agent; check the four facts read right to him.
 - Decide on the Pipeline board width / scroll hint.
 - Push and deploy the `Field` fix when convenient; until then the live app still has the long select names.
 - Nothing was submitted; the demo login and demo data are back to their original state.
