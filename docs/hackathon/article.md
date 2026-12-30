@@ -1,5 +1,8 @@
 # Entry article — Pitlane CRM
 
+> **Superseded 30 December 2026.** The ready-to-submit article is `docs/ENTRY-ARTICLE.md`.
+> This older draft is kept for history only. Do not publish this one.
+
 **Editor note for Jacob (not part of the article):** Three sections below are marked
 `DRAFT FOR JACOB`. They are suggested personal answers, not facts from the repo. Edit
 them or approve them, then delete the marker line in each section. If you replace a
