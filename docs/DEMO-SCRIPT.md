@@ -38,7 +38,7 @@ If a step runs long, shorten the pause on the dashboard and the scroll in the sc
 ### 2. Lot dashboard
 
 - **Timing:** 0:05–0:25 (20 s)
-- **On screen:** the Dashboard: "Good morning, Demo — Here is the lot today", the four cards (New leads today, Appointments today, Sold this month $145,500, Speed to lead 8m), the Sold revenue chart, the Pipeline bars ($472,800), Today at the store, Inbox and Up next. The sidebar shows Dashboard, Inbox, Appointments, Tasks, Leads, Pipeline, Inventory, Auction buys, Vendors, Jupiter, Reviews, Settings.
+- **On screen:** the Dashboard: "Good morning, Demo — Here is the lot today" (the greeting follows the time of day: morning, afternoon or evening), the four cards (New leads today, Appointments today, Sold this month $145,500, Speed to lead 8m), the Sold revenue chart, the Pipeline bars ($472,800), Today at the store, Inbox and Up next. The sidebar shows Dashboard, Inbox, Appointments, Tasks, Leads, Pipeline, Inventory, Auction buys, Vendors, Jupiter, Reviews, Settings.
 - **Do:** move the cursor slowly across the four cards, then down the Pipeline panel. No clicks.
 - **Say:** "One desk for the lot: leads, appointments, sold revenue and the pipeline at a glance."
 - **Shot:** full-window capture of the dashboard; a slow left-to-right pass over the KPI cards, then a short pause on the Pipeline panel. Keep the sidebar in frame so the sections are readable.
@@ -79,22 +79,22 @@ If a step runs long, shorten the pause on the dashboard and the scroll in the sc
 - **Timing:** 1:25–1:50 (25 s)
 - **On screen:** Auction buys with 5 purchases and the four KPI cards, then the **Add auction purchase** dialog.
 - **Do:** click **Auction buys** in the sidebar, click **Add purchase**. In the dialog:
-  - Vehicle in inventory: choose `2024 Ford F-150 XLT · STK-4101` (this fills Title and Hammer price from the stock record)
+  - Vehicle in inventory: choose `2024 Ford F-150 · STK-4101` (the list shows year, make, model and stock number, without the trim; this fills Title and Hammer price from the stock record)
   - Auction: `Manheim Spokane`
   - Lot number: `4412`
   - Auction fees: `850`
   - Down payment: `5000`
   - Lender: `NextGear Capital`
 
-  Leave "Was it financed?" on **Yes, floorplan loan**, term 36 months and rate 8.5. Pause on the estimate line at the bottom of the form ("$43,750 financed · 8.5% · 36 months"), then click **Add purchase**.
+  Leave "Was it financed?" on **Yes, floorplan loan**, term 36 months and rate 8.5. Pause on the estimate line at the bottom of the form ("$43,750 financed · 8.5% · 36 months" and "$1,381.08/mo"), then click **Add purchase**.
 - **Say:** "For a car bought at auction, the hammer price, fees and floorplan terms go in one form."
 - **Shot:** start on the Auction buys list, then the dialog. Show the Vehicle in inventory pick first so Title and Hammer price fill themselves; type the fees, down payment and lender, pause on the monthly estimate, then click **Add purchase** and hold on the toast.
 
 ### 7. Auction payment schedule
 
 - **Timing:** 1:50–2:10 (20 s)
-- **On screen:** the Auction buys list with the new "2024 Ford F-150 XLT" row at the top, then the purchase drawer with Amount financed, Monthly payment, Rate and term, Payoff, Balance now, Interest left, and the 36-row amortization schedule.
-- **Do:** click the new **2024 Ford F-150 XLT** row to open the drawer. Let it sit for a moment on the summary cards, then scroll down slowly through the first rows of the schedule (payment, interest, principal, balance).
+- **On screen:** the Auction buys list with the new "2024 Ford F-150" row at the top, then the purchase drawer with Amount financed, Monthly payment, Rate and term, Payoff, Balance now, Interest left, and the 36-row amortization schedule.
+- **Do:** click the new **2024 Ford F-150** row to open the drawer. Let it sit for a moment on the summary cards, then scroll down slowly through the first rows of the schedule (payment, interest, principal, balance).
 - **Say:** "The page builds the full 36-payment schedule: payment, interest, principal and the balance left today."
 - **Shot:** row click, then the drawer from top down: summary cards first, then the schedule table with the highlighted next payment and gray paid rows visible. Stop before the table ends.
 
@@ -128,6 +128,6 @@ The script and the totals stay the same; only the Jupiter set-up time changes, a
 
 1. Use a clean browser window with no other tabs. Set zoom to 100%, screen recorder to 1080p at 30 fps, and test the microphone. Turn off notifications. No music.
 2. Open the live app once and click every step without recording: Leads → New lead, Jupiter → Try it with both questions, Auction buys → Add purchase, and `/calculator`.
-3. After recording, remove the two test records so the demo stays tidy: Leads → the Jordan Blake row's `…` menu → **Delete**; Auction buys → the new 2024 Ford F-150 XLT row's `…` menu → **Delete**. Do not submit the calculator lead form.
+3. After recording, remove the two test records so the demo stays tidy: Leads → the Jordan Blake row's `…` menu → **Delete**; Auction buys → the new 2024 Ford F-150 row's `…` menu → **Delete**. Do not submit the calculator lead form.
 4. Check the length is under 3:00 and that "AWS Amplify Your Ideas Competition" is spoken in the first 10 seconds.
 5. Upload publicly (YouTube, Vimeo, Facebook Video or Youku). Make the first line of the description `#AWSAmplifyCompetition`, add the live URL and the demo login. Paste the link into the submission and into `docs/hackathon/article.md`.
