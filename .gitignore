@@ -22,3 +22,8 @@ amplify_outputs.json
 *.sqlite
 *.sqlite3
 uploads/
+
+# Environment files can hold secrets
+.env
+.env.*
+!.env.example
