@@ -198,7 +198,166 @@ Commit `a2eebae`, "Ignore .env files so secrets stay out of git": adds `.env` an
 ### Still to do with AWS access
 
 - Deploy the current code to `preview` with the skill (`deployment-deploy.md`),
-  then record the command output and deployment ID here. The live site does not
-  yet have the 27 December changes.
+  then record the command output and deployment ID here. **Done on 2 January
+  2027** — see "Deploy to preview" below.
 - The skill also says to turn on access and firewall logs
   (`aws amplifygen3 logs-config edit`, `logs-config.md`). This was not checked.
+
+### Deploy to preview (2 January 2027, US Eastern)
+
+Done on Jacob's Windows PC with the portable CLI that carries the Agent Toolkit:
+`C:\Users\jacob\awscli-portable\Amazon\AWSCLIV2\aws.exe`
+(`aws-cli/2.43.5 Python/3.14.10 Windows/11 exe/AMD64`).
+
+#### Pull and skill reference
+
+- 00:06 EST (05:06 UTC): `git pull --ff-only origin main` printed
+  `Already up to date.` HEAD was `9e0c0b1` (the three proof commits from
+  2 January were already local and on `origin/main`).
+- Read `references/deployment-deploy.md` again. It says: `deploy` defaults to
+  `preview`; a local build is recommended but not required because the build
+  service runs `deploy.install` and `deploy.build`; check `git status` before a
+  deploy; pass `--app <name>` when no prompt is possible; give the `Visit:` and
+  `Monitor:` URLs; `deploy` waits for the result and its output is the check.
+
+#### App list
+
+Time: 00:06:33 EST (05:06:33 UTC)
+
+```sh
+aws amplifygen3 app list
+```
+
+```text
+NAME     UPDATED AT
+pitlane  2026-12-11 14:40 UTC-05:00
+```
+
+`aws amplifygen3 app get` showed app `pitlane`, backend `READY`, environment
+`preview` at `https://preview-ohvl--pitlane.amplify.app`, `production` with no
+URL, and firewall `Secured by default`.
+
+#### Local build
+
+Time: 00:06:54 EST (05:06:54 UTC)
+
+```sh
+bun run build:astro
+```
+
+Astro built the client and server output, then the
+`@aws-amplifygen3/adapter-astro` hook printed `Generating compute bundle...` and
+did not finish within about 5 minutes on this Windows PC. The command was
+stopped by its 289-second time limit with no exit code. `.amplify/` held
+`compute/` and `static/` (1.8 MB). This is the Windows adapter stall already
+noted in `README.md` and `docs/MAINTAIN.md`; the Linux build in Amplify is the
+one that ships. Per the skill's pre-deploy checklist the local build is
+recommended, not required, so the deploy went ahead and the build service built
+it.
+
+#### Deploy to preview
+
+Time: started 00:12 EST, finished 00:13:04 EST (05:13:04 UTC)
+
+Before the deploy, `git status --short` was empty: no uncommitted files shipped.
+
+```sh
+aws amplifygen3 deploy -e preview --app pitlane
+```
+
+Full output (exit code 0):
+
+```text
+Deploying to App "pitlane"
+-> Uploading files
+OK Files uploaded in 4.1s
+
+DeploymentID mge1v8dlhz created in Environment preview!
+  Visit:    https://preview-ohvl--pitlane.amplify.app
+  Monitor:  https://us-east-2.console.aws.amazon.com/amplifygen3/apps/pitlane/deployments/preview/mge1v8dlhz
+  -> Queued...
+  -> In progress...
+  OK Migrations applied in 7.7s (0 applied, 6 skipped)
+  OK Built in 19s
+  OK Deployed in 5.7s
+  OK Deployment succeeded! (34s)
+OK Backend READY on branch source-upload: no new migrations, 6 already applied; /health answers 200
+OK https://preview-ohvl--pitlane.amplify.app answers 200 after 2s
+The change reaches all visitors in about 5 to 10 seconds.
+```
+
+- Deployment ID: `mge1v8dlhz`
+- Environment: `preview` (not `production`)
+- Deployment URL: `https://mge1v8dlhz--pitlane.amplify.app`
+- Preview URL: `https://preview-ohvl--pitlane.amplify.app`
+- `aws amplifygen3 deployment get --id mge1v8dlhz -e preview` shows
+  `Status: SUCCEEDED`, created `2027-01-02 00:12 UTC-05:00`, branch
+  `source-upload`, migrations skipped (6 already applied).
+- No production deploy, no domain or URL change, no Amplify setting change.
+
+#### Preview URL check
+
+Time: 00:13:23 EST (05:13:23 UTC)
+
+```sh
+curl -s -o /dev/null -w "GET / -> %{http_code}\n" https://preview-ohvl--pitlane.amplify.app/
+curl -s https://preview-ohvl--pitlane.amplify.app/api/auth/status
+```
+
+```text
+GET / -> 200
+{"mode":"password","database":true,"setup":false,"signups":true,"demo":true}
+```
+
+#### Demo data reset
+
+The demo reset uses the demo account and the workspace reset route, the same
+call the demo recorder uses (`docs/demo/record-amplify-entry.mjs`,
+`restoreDemoWorkspace`).
+
+Time: 00:13:23 EST (05:13:23 UTC)
+
+```sh
+curl -s -c cookies.txt -X POST https://preview-ohvl--pitlane.amplify.app/api/auth/login \
+  -H "Content-Type: application/json" \
+  -H "Origin: https://preview-ohvl--pitlane.amplify.app" \
+  -d '{"email":"demo@pitlane.app","password":"demo1234"}'
+curl -s -b cookies.txt -X POST https://preview-ohvl--pitlane.amplify.app/api/workspace/reset \
+  -H "Origin: https://preview-ohvl--pitlane.amplify.app"
+```
+
+```text
+POST /api/auth/login -> 200
+{"ok":true,"user":{"id":"demo-user","email":"demo@pitlane.app","name":"Demo Dealer","role":"demo"}}
+POST /api/workspace/reset -> 200
+{"ok":true}
+```
+
+Before the reset, `GET /api/ai/agent` returned `{"agent":null,"knowledge":[]}`.
+After the reset, `GET /api/ai/agent` returned the seeded agent: name `Jupiter`,
+business `Pitlane Motors`, `active: true`, hours `Mon-Sat 9:00-18:00`, and four
+knowledge facts: `Hours` (FAQ), `Trade-ins` (FAQ), `Test drives` (FAQ) and
+`Cars on the lot` (note). `GET /api/overview` with the same session returned
+200 with `kpis`, `soldSeries`, `stageTotals`, `recentActivity`,
+`upcomingTasks`, `todayAppointments` and `recentConversations`.
+
+#### Jupiter page check
+
+Time: 00:14 EST (05:14 UTC)
+
+A headless Microsoft Edge window (playwright-core) opened the preview URL,
+clicked "Open the demo workspace", opened `/jupiter`, and read the page:
+
+- The badge reads `Live on your site`, and the "Put Jupiter on the website" /
+  "Create the agent" setup card is gone.
+- Agent setup inputs hold `Jupiter`, `Pitlane Motors` and `Mon-Sat 9:00-18:00`.
+- The Knowledge tab lists `Hours`, `Trade-ins`, `Test drives` and
+  `Cars on the lot` with the seeded answers.
+
+So the Jupiter page shows the seeded agent on the live preview.
+
+#### Still open after this deploy
+
+- `aws amplifygen3 logs-config edit` (access and firewall logs) was not run.
+- The local `bun run build:astro` stall on Windows was not changed; the deploy's
+  own build succeeds in the build service.
