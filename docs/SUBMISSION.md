@@ -63,7 +63,7 @@ Repo: https://github.com/JacobK233811/pitlane-manager
 | 1 | Agent Toolkit: proof the `aws-amplify` skill was installed and used | Done — `docs/agent-toolkit-proof.md`; commit `8615027`; deploy `zaznfgit9k`; live headers checked with `curl` |
 | 2 | Amplify deployment on the free tier | Done — Gen 3 app `pitlane`, environment `preview` |
 | 3 | Live app at a public URL during judging | Done — <https://preview-ohvl--pitlane.amplify.app>; keep it live through judging |
-| 4 | Public GitHub repo with app code and a README | Repo is public and has a README **NEEDS JACOB**: confirm the license rule on the Terms. The repo has no `LICENSE` file; add one (for example MIT) and push if a license is required |
+| 4 | Public GitHub repo with app code and a README | Done. Repo is public, has a README, and has a `LICENSE` file (GNU AGPL, version 3, AGPL-3.0-only). Commercial terms are in `COMMERCIAL.md`. **NEEDS JACOB**: Check the Terms wording for the license rule |
 | 5 | Demo video under 3 minutes, public upload | **NEEDS JACOB**: record from the current live build after deploy and Reset demo, upload publicly to YouTube, Vimeo, Facebook Video or Youku, put `#AWSAmplifyCompetition` as the first description line. The older `docs/demo/amplify-entry-demo.mp4` (2:37.6, 26 Dec 2026) predates the Jupiter seed and the scroll hint |
 | 6 | Article of 500+ words covering overview, why it matters, aha moment, tip, lessons, cost | Draft ready in `docs/ENTRY-ARTICLE.md`; **NEEDS JACOB**: read it, approve the first-person sections, publish on Builder Center, paste the public link here and in the video link field |
 | 7 | One category tag on the project | `#commercial-potential` — **NEEDS JACOB**: select it on the form |
@@ -72,7 +72,7 @@ Repo: https://github.com/JacobK233811/pitlane-manager
 Rules or form details the repo does not record:
 
 - **NEEDS JACOB** — exact submission form field names and limits. The form is behind a Builder Center login, so `docs/hackathon/checklist.md` could only match the rules page.
-- **NEEDS JACOB** — whether a public open-source license is required. Only third-party summaries of the Terms mention it; the rules tab only says "repo with your app code and a README".
+- **CHECK** — the license rule. The repo now has a `LICENSE` file (GNU AGPL, version 3, AGPL-3.0-only), with commercial terms in `COMMERCIAL.md`. Only third-party summaries of the Terms mention that an OSI license is required; the rules tab only says "repo with your app code and a README".
 - **NEEDS JACOB** — whether the article must be published on Builder Center or can be a public link elsewhere.
 - **NEEDS JACOB** — join the hackathon on the hackathon page if not joined yet.
 
