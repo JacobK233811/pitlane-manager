@@ -148,3 +148,57 @@ one backend capacity unit. The setup token and demo workspace were not changed.
   CLI as administrator.
 - A browser check of the signed-in pages was not done here; verify one page in
   the browser to confirm the CSP does not block any asset or font.
+
+## 7. Pre-deploy review with the skill (1 January 2027, US Eastern)
+
+A second AI agent working for Jacob installed the skill on a separate Linux
+machine, read it, and used it to review the app at commit `47fbf3f` before the
+next deploy. That machine has no AWS credentials, so **nothing was deployed and
+no `aws amplifygen3` command was run against the AWS account** in this pass.
+
+### Install
+
+AWS CLI `aws-cli/2.44.11` (Linux x86_64). The first attempt without `--agent`
+stopped with `No supported AI coding agents found`. This one worked:
+
+```sh
+aws agent-toolkit add-skill --skill-name aws-amplify --agent universal --region us-east-1 --no-sign-request
+```
+
+```text
+  Installed aws-amplify (v3) to Universal (Codex, Devin, Gemini CLI, OpenCode, Windsurf) — ~/.agents/skills.
+```
+
+`aws agent-toolkit list-installed-skills` then listed `aws-amplify` under the
+Universal agent folder, and `get-skill-metadata` returned
+`"skillVersion": "v3"`. SHA-256 of the installed `SKILL.md`:
+`14ff3d0279a0b3cd783ef6f13881cd97fbfe05a9ff7fe2bf0679a6974cfff551`.
+
+Files read: `SKILL.md`, `references/backend-postgres-best-practices.md`,
+`backend-database-connect.md`, `backend-migrations-create.md`,
+`backend-auth-grants-rls.md`, and parts of `core-app.md` and
+`backend-database-orm.md`.
+
+### Checks taken from the skill
+
+| Skill guidance | Finding |
+| --- | --- |
+| Critical Rule 2: build locally before deploying | `bun install --frozen-lockfile`, `bun run typecheck`, `bun run test` (52 pass, 0 fail), `bun run check:schema` (matches 6 migration files) and `bun run build:astro` all succeeded (Bun 1.5.0). |
+| Backend Rule 4: tables have RLS, no open access to private data | The migrations enable row level security on the app tables and add no grants or policies for `anon` or `authenticated`, so the Data API has no access to them. Read from the SQL files, not checked on the live database. |
+| `backend-database-orm.md`: the server connection skips RLS, so server code must filter rows | Searched the Worker's SQL for `SELECT`, `UPDATE` and `DELETE` statements without `owner_sub`. The literal matches are sign-in, session, admin, token-keyed booking and widget lookups and schema upgrades. Statements that build their `WHERE` clause from variables were not traced. This is a text search, not a full security audit. |
+| Server connects with `@aws-amplifygen3/db-js` | `src/worker/pg.ts` uses `pgConfig()`. The installed package's password is a function, so the pool gets a fresh token as the old one expires. |
+| Security: never commit `.secrets/` or `.env*` | **Gap found.** `.gitignore` covered `.secrets/` and `.dev.vars` but not `.env` files. No `.env` file is in the git history. |
+
+### Change made
+
+Commit `a2eebae`, "Ignore .env files so secrets stay out of git": adds `.env` and
+`.env.*` to `.gitignore`, keeping `!.env.example`. Checked with
+`git check-ignore -v .env .env.production`.
+
+### Still to do with AWS access
+
+- Deploy the current code to `preview` with the skill (`deployment-deploy.md`),
+  then record the command output and deployment ID here. The live site does not
+  yet have the 27 December changes.
+- The skill also says to turn on access and firewall logs
+  (`aws amplifygen3 logs-config edit`, `logs-config.md`). This was not checked.
