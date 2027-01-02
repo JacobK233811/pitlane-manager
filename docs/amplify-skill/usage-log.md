@@ -63,9 +63,11 @@ Change made to `docs/MAINTAIN.md`:
   only `.gitignore` / `.amplifyignore` paths.
 - Later steps renumbered (the list now has 6 steps).
 
-Commit that came out of this use: `3999ea0` —
+Commit that came out of this use: `109c0ff` —
 "Record secret setup and pre-deploy upload check in the maintain guide"
-(1 file changed, 12 insertions(+), 4 deletions(-)).
+(1 file changed, 12 insertions(+), 4 deletions(-)). The commit was rebased onto
+the then-current `origin/main` before the push, so its final hash is
+`109c0ff`.
 
 Checks run before the commit:
 
@@ -73,4 +75,6 @@ Checks run before the commit:
 - `bun test tests` — 52 passed, 0 failed (exit 0)
 - `bun run check:schema` — `Schema matches 6 migration file(s).` (exit 0)
 
-A second commit adds this usage log and `docs/amplify-skill/install-log.md`.
+A second commit, `c534fca`, adds this usage log and
+`docs/amplify-skill/install-log.md`. A later small commit corrects the change
+commit hash in this file after the rebase.
