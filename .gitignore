@@ -16,3 +16,9 @@ amplify_outputs.json
 
 .secrets/
 /amplify.local.json
+
+# Local database files and uploaded data
+*.db
+*.sqlite
+*.sqlite3
+uploads/
