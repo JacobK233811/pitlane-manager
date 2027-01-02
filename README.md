@@ -220,3 +220,12 @@ site cannot create a session for you.
 
 The demo login is shared by design. Anyone with the link can change its data,
 and an admin can restore it with one button.
+
+## License
+
+Copyright (C) 2026 Jacob Kasner.
+
+Pitlane CRM is dual-licensed. It is free under the
+[GNU AGPL, version 3](LICENSE) (AGPL-3.0-only). Commercial terms, for use without
+the AGPL's obligations, are available from Automa Corp: see
+[COMMERCIAL.md](COMMERCIAL.md).
