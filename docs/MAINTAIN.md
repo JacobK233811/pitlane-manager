@@ -255,11 +255,19 @@ Before a deploy:
 
 1. Run all three checks.
 2. Add and test the migration.
-3. Set the environment values the host needs: `PITLANE_SETUP_TOKEN`,
-   `PITLANE_ADMIN_EMAIL`, `PITLANE_ADMIN_PASSWORD`, and the AI values if used.
+3. Set the environment values the Amplify app needs with the Amplify CLI, not
+   in `amplify.jsonc`. Set each secret by piping its value on stdin:
+   `printf %s "$VALUE" | aws amplifygen3 var set <NAME> --secret`.
+   The value stays out of the shell history, and it takes effect on the next
+   deployment. The keys Pitlane reads are `PITLANE_SETUP_TOKEN`,
+   `PITLANE_ADMIN_EMAIL`, `PITLANE_ADMIN_PASSWORD` and the `AI_*` values.
    Keep secrets in the host, never in the repo.
-4. Do not commit `amplify.local.json` or `.secrets/`.
-5. Open the deployed site, sign in, and make one booking. A green build is not
+4. Run `git status` before `aws amplifygen3 deploy`. The deploy uploads the
+   working tree as it is on disk, including uncommitted edits, and leaves out
+   only paths matched by `.gitignore` or `.amplifyignore`. Confirm that no
+   uncommitted secret or key file will ship.
+5. Do not commit `amplify.local.json` or `.secrets/`.
+6. Open the deployed site, sign in, and make one booking. A green build is not
    proof that the database and the routes agree.
 
 This workspace was not deployed while writing this guide.
